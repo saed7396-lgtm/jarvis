@@ -480,7 +480,9 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
                 try {
                     while (recording) {
                         val count = recorder.read(buffer, 0, buffer.size)
-                        if (count < 0) error("Microphone read failed ($count)")
+                        if (count < 0) {
+                            if (recording) error("Microphone read failed ($count)") else break
+                        }
                         if (count > 0) {
                             for (i in 0 until count) collected.add(buffer[i] / 32768.0f)
                         }
