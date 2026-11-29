@@ -3,30 +3,33 @@ package com.zum.jarvis;
 import android.Manifest;
 import android.app.*;
 import android.accessibilityservice.AccessibilityService;
-import android.provider.AlarmClock;
 import android.content.*;
-import android.content.pm.PackageManager;
+import android.content.pm.*;
 import android.hardware.camera2.*;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.*;
+import android.provider.AlarmClock;
 import android.provider.Settings;
 import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
 import android.view.*;
+import android.view.inputmethod.EditorInfo;
 import android.widget.*;
+import java.text.DateFormat;
 import java.util.*;
 
 public class MainActivity extends Activity {
  private TextToSpeech tts;
- private TextView answer, state;
+ private TextView answer,state,historyView;
  private EditText input;
  private CameraManager camera;
  private String cameraId;
  private boolean torch=false;
  private AudioManager audio;
+ private android.content.SharedPreferences prefs;
+ private LinearLayout root,historyBox;
  private static final int SPEECH=101, AUDIO=102, CAMERA_PERMISSION=103;
- private LinearLayout root;
 
  @Override public void onCreate(Bundle b) {
   super.onCreate(b);
@@ -34,57 +37,58 @@ public class MainActivity extends Activity {
   getWindow().setNavigationBarColor(0xFF050B14);
   audio=(AudioManager)getSystemService(AUDIO_SERVICE);
   camera=(CameraManager)getSystemService(CAMERA_SERVICE);
-  try { for(String id:camera.getCameraIdList()) if(camera.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE)){cameraId=id;break;} } catch(Exception ignored){}
-  tts=new TextToSpeech(this, status->{if(status==TextToSpeech.SUCCESS)tts.setLanguage(Locale.getDefault());});
+  prefs=getSharedPreferences("jarvis_memory",MODE_PRIVATE);
+  try { for(String id:camera.getCameraIdList()) if(Boolean.TRUE.equals(camera.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE))){cameraId=id;break;} } catch(Exception ignored){}
+  tts=new TextToSpeech(this,status->{if(status==TextToSpeech.SUCCESS){int r=tts.setLanguage(Locale.getDefault());if(r==TextToSpeech.LANG_MISSING_DATA||r==TextToSpeech.LANG_NOT_SUPPORTED)tts.setLanguage(Locale.US);}});
   build();
  }
 
  private void build(){
   ScrollView scroll=new ScrollView(this);
-  root=new LinearLayout(this); root.setOrientation(1); root.setPadding(24,24,24,28); root.setBackgroundColor(0xFF050B14);
-  scroll.addView(root);
-  TextView title=label("J.A.R.V.I.S",30,0xFF52E5FF); title.setGravity(Gravity.CENTER); root.addView(title,new LinearLayout.LayoutParams(-1,58));
-  TextView sub=label("PERSONAL ANDROID CONTROL SYSTEM",11,0xFF7899AA); sub.setGravity(Gravity.CENTER); root.addView(sub);
-  TextView orb=label("◉",94,0xFF2CCFFF); orb.setGravity(Gravity.CENTER); root.addView(orb,new LinearLayout.LayoutParams(-1,150));
-  state=label("SYSTEM ONLINE  •  VOICE READY",13,0xFF59E5C1); state.setGravity(Gravity.CENTER); root.addView(state);
-  answer=label("Awaiting your command.",16,0xFFE7F6FF); answer.setGravity(Gravity.CENTER); answer.setPadding(8,18,8,18); root.addView(answer,new LinearLayout.LayoutParams(-1,76));
-  input=new EditText(this); input.setSingleLine(true); input.setTextColor(0xFFFFFFFF); input.setHintTextColor(0xFF7899AA); input.setHint("Type a command"); input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF36CFFF)); root.addView(input,new LinearLayout.LayoutParams(-1,54));
-  addButton("EXECUTE COMMAND",()->run(input.getText().toString()));
-  addButton("🎙  TALK TO JARVIS",this::listen);
-  addButton("⚙  ENABLE ADVANCED CONTROL",()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-  addButton("APP PERMISSIONS",()->startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))));
-  addButton("QUICK SETTINGS",()->nav(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS));
-  addButton("NOTIFICATIONS",()->nav(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS));
-  addButton("RECENT APPS",()->nav(AccessibilityService.GLOBAL_ACTION_RECENTS));
-  addButton("HOME",()->nav(AccessibilityService.GLOBAL_ACTION_HOME));
-  addButton("BACK",()->nav(AccessibilityService.GLOBAL_ACTION_BACK));
-  addButton("LOCK SCREEN",()->nav(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN));
-  addButton("FLASHLIGHT",()->flash());
-  addButton("OPEN SETTINGS",()->openIntent(new Intent(Settings.ACTION_SETTINGS),"Settings"));
-  addButton("READ SCREEN",()->readScreen());
-  TextView note=label("Commands: open YouTube • open camera • Wi-Fi • Bluetooth • volume up • brightness down • flashlight • call 5551234 • text 5551234 • alarm • timer 5 minutes • search cats • home • back",12,0xFF7899AA);
-  note.setPadding(4,18,4,8); root.addView(note);
+  root=new LinearLayout(this);root.setOrientation(1);root.setPadding(22,20,22,28);root.setBackgroundColor(0xFF050B14);scroll.addView(root);
+  TextView title=label("J.A.R.V.I.S",30,0xFF52E5FF);title.setGravity(Gravity.CENTER);root.addView(title,new LinearLayout.LayoutParams(-1,52));
+  TextView sub=label("PERSONAL AI • ANDROID CONTROL",11,0xFF7899AA);sub.setGravity(Gravity.CENTER);root.addView(sub);
+  TextView orb=label("◉",78,0xFF2CCFFF);orb.setGravity(Gravity.CENTER);root.addView(orb,new LinearLayout.LayoutParams(-1,112));
+  state=label("● SYSTEM ONLINE  |  LOCAL MODE",12,0xFF59E5C1);state.setGravity(Gravity.CENTER);root.addView(state);
+  answer=label("Good day. JARVIS is ready. How may I assist?",16,0xFFE7F6FF);answer.setGravity(Gravity.CENTER);answer.setPadding(10,18,10,18);root.addView(answer,new LinearLayout.LayoutParams(-1,88));
+  input=new EditText(this);input.setSingleLine(true);input.setTextColor(0xFFFFFFFF);input.setHintTextColor(0xFF7899AA);input.setHint("Ask JARVIS or enter a command");input.setImeOptions(EditorInfo.IME_ACTION_SEND);input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF36CFFF));root.addView(input,new LinearLayout.LayoutParams(-1,54));
+  input.setOnEditorActionListener((v,action,event)->{String q=input.getText().toString();run(q);return true;});
+  addButton("EXECUTE",()->run(input.getText().toString()),true);
+  addButton("🎙  TALK TO JARVIS",this::listen,false);
+  TextView quick=label("QUICK COMMANDS",12,0xFF52E5FF);quick.setPadding(2,18,2,5);root.addView(quick);
+  addButton("BATTERY STATUS",()->run("battery"),false);
+  addButton("WHAT TIME IS IT?",()->run("time"),false);
+  addButton("OPEN YOUTUBE",()->run("open YouTube"),false);
+  addButton("FLASHLIGHT ON / OFF",()->run("flashlight"),false);
+  addButton("READ SCREEN",()->run("read screen"),false);
+  addButton("PHONE CONTROL & ACCESSIBILITY",()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)),false);
+  addButton("APP PERMISSIONS",()->startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))),false);
+  TextView h=label("RECENT COMMANDS",12,0xFF52E5FF);h.setPadding(2,18,2,5);root.addView(h);
+  historyBox=new LinearLayout(this);historyBox.setOrientation(1);root.addView(historyBox);refreshHistory();
+  addButton("CLEAR COMMAND HISTORY",()->{prefs.edit().remove("history").apply();refreshHistory();say("Command history cleared.");},false);
+  addButton("CLEAR JARVIS MEMORY",()->{prefs.edit().remove("memory").apply();say("Your saved memory has been cleared.");},false);
+  TextView note=label("JARVIS runs locally for commands and saved notes. Internet-based AI chat and always-listening wake-word detection are not included in this build.",11,0xFF7899AA);note.setPadding(4,18,4,0);root.addView(note);
   setContentView(scroll);
  }
-
  private TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);return t;}
- private void addButton(String text,Runnable action){Button b=new Button(this);b.setText(text);b.setTextColor(0xFFD5F7FF);b.setTextSize(13);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF102B40));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,52);p.setMargins(0,6,0,2);root.addView(b,p);b.setOnClickListener(v->action.run());}
- private void say(String s){answer.setText(s);state.setText("JARVIS RESPONSE");if(tts!=null)tts.speak(s,TextToSpeech.QUEUE_FLUSH,null,"jarvis");}
- private void listen(){
-  if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},AUDIO);return;}
-  Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);i.putExtra(RecognizerIntent.EXTRA_PROMPT,"JARVIS is listening");
-  try{startActivityForResult(i,SPEECH);}catch(Exception e){say("Speech recognition is not available on this device.");}
- }
+ private void addButton(String text,Runnable action,boolean primary){Button b=new Button(this);b.setText(text);b.setTextColor(0xFFD5F7FF);b.setTextSize(12);b.setAllCaps(false);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(primary?0xFF07516A:0xFF102B40));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,49);p.setMargins(0,5,0,2);root.addView(b,p);b.setOnClickListener(v->action.run());}
+ private void say(String s){answer.setText(s);state.setText("● JARVIS RESPONSE");if(tts!=null)tts.speak(s,TextToSpeech.QUEUE_FLUSH,null,"jarvis");}
+ private void saveHistory(String command){String old=prefs.getString("history","");String next=command+(old.isEmpty()?"":"\n"+old);String[] lines=next.split("\n");StringBuilder b=new StringBuilder();for(int i=0;i<Math.min(5,lines.length);i++){if(i>0)b.append("\n");b.append(lines[i]);}prefs.edit().putString("history",b.toString()).apply();refreshHistory();}
+ private void refreshHistory(){if(historyBox==null)return;historyBox.removeAllViews();String h=prefs.getString("history","");if(h.isEmpty())h="No commands yet.";TextView t=label(h,12,0xFFB5D4E2);t.setPadding(5,6,5,6);historyBox.addView(t);}
+ private void listen(){if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},AUDIO);return;}Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);i.putExtra(RecognizerIntent.EXTRA_PROMPT,"JARVIS is listening");try{startActivityForResult(i,SPEECH);}catch(Exception e){say("Speech recognition is not available on this device.");}}
  @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==SPEECH&&c==RESULT_OK&&d!=null){ArrayList<String>a=d.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);if(a!=null&&!a.isEmpty())run(a.get(0));}}
  @Override public void onRequestPermissionsResult(int r,String[]p,int[]g){super.onRequestPermissionsResult(r,p,g);if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED){if(r==AUDIO)listen();if(r==CAMERA_PERMISSION)flash();}}
  private void run(String raw){
   if(raw==null||raw.trim().isEmpty())return;
-  String c=raw.toLowerCase(Locale.ROOT).trim(); input.setText(raw); answer.setText("You: "+raw);
+  String c=raw.toLowerCase(Locale.ROOT).trim();input.setText(raw);saveHistory(raw);
   try{
-   if(c.startsWith("tap ")){String[] v=c.split("\\s+");JarvisAccessibilityService s=JarvisAccessibilityService.instance;if(s!=null&&v.length>=3){s.tap(Float.parseFloat(v[1]),Float.parseFloat(v[2]));say("Tap sent.");}else say("Enable Accessibility and say tap followed by X and Y coordinates.");}
+   if(c.startsWith("remember that ")||c.startsWith("remember ")){String m=raw.substring(c.startsWith("remember that ")?14:9).trim();if(!m.isEmpty()){prefs.edit().putString("memory",m).apply();say("I will remember: "+m);}else say("Tell me what you want me to remember.");}
+   else if(c.contains("what do you remember")||c.equals("memory")){String m=prefs.getString("memory","");say(m.isEmpty()?"I don't have anything saved yet. Say, remember that, followed by a note.":"You asked me to remember: "+m);}
+   else if(c.contains("battery")){Intent b=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));if(b!=null){int level=b.getIntExtra("level",-1),scale=b.getIntExtra("scale",100),statusCode=b.getIntExtra("status",-1);int pct=level*100/Math.max(1,scale);boolean charging=statusCode==2||statusCode==5;say("Battery is at "+pct+" percent. "+(charging?"The phone is charging.":"The phone is not charging."));}else say("Battery information is unavailable.");}
+   else if(c.startsWith("tap ")){String[]v=c.split("\\s+");JarvisAccessibilityService s=JarvisAccessibilityService.instance;if(s!=null&&v.length>=3){s.tap(Float.parseFloat(v[1]),Float.parseFloat(v[2]));say("Tap sent.");}else say("Enable JARVIS in Accessibility settings and provide X and Y coordinates.");}
    else if(c.startsWith("swipe ")){swipeCommand(c);}
-   else if(c.startsWith("click ")){JarvisAccessibilityService s=JarvisAccessibilityService.instance;if(s!=null&&s.clickText(raw.substring(6)))say("Clicked "+raw.substring(6));else say("I could not find a clickable item with that text.");}
-   else if(c.startsWith("type ")){JarvisAccessibilityService s=JarvisAccessibilityService.instance;if(s!=null&&s.typeText(raw.substring(5)))say("Text entered.");else say("No focused text field. Tap an input field first.");}
+   else if(c.startsWith("click ")){JarvisAccessibilityService s=JarvisAccessibilityService.instance;if(s!=null&&s.clickText(raw.substring(6)))say("Clicked "+raw.substring(6));else say("I could not find that clickable item.");}
+   else if(c.startsWith("type ")){JarvisAccessibilityService s=JarvisAccessibilityService.instance;if(s!=null&&s.typeText(raw.substring(5)))say("Text entered.");else say("Tap an input field first and enable Accessibility.");}
    else if(c.contains("read screen")){readScreen();}
    else if(c.equals("home")||c.contains("go home")){nav(AccessibilityService.GLOBAL_ACTION_HOME);say("Going home.");}
    else if(c.equals("back")||c.contains("go back")){nav(AccessibilityService.GLOBAL_ACTION_BACK);say("Going back.");}
@@ -96,41 +100,30 @@ public class MainActivity extends Activity {
    else if(c.contains("volume up")){audio.adjustStreamVolume(AudioManager.STREAM_MUSIC,AudioManager.ADJUST_RAISE,AudioManager.FLAG_SHOW_UI);say("Volume increased.");}
    else if(c.contains("volume down")){audio.adjustStreamVolume(AudioManager.STREAM_MUSIC,AudioManager.ADJUST_LOWER,AudioManager.FLAG_SHOW_UI);say("Volume decreased.");}
    else if(c.contains("mute")){audio.adjustStreamVolume(AudioManager.STREAM_MUSIC,AudioManager.ADJUST_MUTE,AudioManager.FLAG_SHOW_UI);say("Media muted.");}
-   else if(c.contains("brightness")){
-    if(!Settings.System.canWrite(this)){say("Allow JARVIS to modify system settings on the next screen.");startActivity(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,Uri.parse("package:"+getPackageName())));}
-    else{int old=Settings.System.getInt(getContentResolver(),Settings.System.SCREEN_BRIGHTNESS,120);int n=c.contains("up")?Math.min(255,old+35):Math.max(10,old-35);Settings.System.putInt(getContentResolver(),Settings.System.SCREEN_BRIGHTNESS,n);say("Brightness adjusted.");}
-   }
+   else if(c.contains("brightness")){if(!Settings.System.canWrite(this)){say("Please allow JARVIS to modify system settings.");startActivity(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,Uri.parse("package:"+getPackageName())));}else{int old=Settings.System.getInt(getContentResolver(),Settings.System.SCREEN_BRIGHTNESS,120);int n=c.contains("up")?Math.min(255,old+35):Math.max(10,old-35);Settings.System.putInt(getContentResolver(),Settings.System.SCREEN_BRIGHTNESS,n);say("Brightness adjusted.");}}
    else if(c.contains("wifi")){openIntent(new Intent(Settings.ACTION_WIFI_SETTINGS),"Wi-Fi settings");}
    else if(c.contains("bluetooth")){openIntent(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS),"Bluetooth settings");}
    else if(c.contains("airplane")){openIntent(new Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS),"Airplane mode settings");}
-   else if(c.startsWith("call ")){String n=raw.substring(5).replaceAll("[^0-9+*#]","");Intent i=new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+n));openIntent(i,"Phone dialer");}
+   else if(c.startsWith("call ")){String n=raw.substring(5).replaceAll("[^0-9+*#]","");openIntent(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+n)),"Phone dialer");}
    else if(c.startsWith("text ")||c.startsWith("sms ")){String n=raw.substring(raw.indexOf(' ')+1).replaceAll("[^0-9+*#]","");openIntent(new Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:"+n)),"Messages");}
    else if(c.contains("alarm")){Intent i=new Intent(AlarmClock.ACTION_SET_ALARM);i.putExtra(AlarmClock.EXTRA_SKIP_UI,false);openIntent(i,"Clock");}
    else if(c.contains("timer")){int mins=5;java.util.regex.Matcher m=java.util.regex.Pattern.compile("(\\d+)").matcher(c);if(m.find())mins=Integer.parseInt(m.group(1));Intent i=new Intent(AlarmClock.ACTION_SET_TIMER);i.putExtra(AlarmClock.EXTRA_LENGTH,Math.max(1,mins)*60);i.putExtra(AlarmClock.EXTRA_SKIP_UI,false);openIntent(i,"Timer");}
-   else if(c.startsWith("search ")){String q=raw.substring(7);Intent i=new Intent(Intent.ACTION_WEB_SEARCH);i.putExtra("query",q);openIntent(i,"Web search");}
+   else if(c.startsWith("search ")){Intent i=new Intent(Intent.ACTION_WEB_SEARCH);i.putExtra("query",raw.substring(7));openIntent(i,"Web search");}
    else if(c.startsWith("open ")){openApp(raw.substring(5).trim());}
-   else if(c.contains("time")){say("The time is "+java.text.DateFormat.getTimeInstance().format(new Date()));}
-   else if(c.contains("date")){say("Today is "+java.text.DateFormat.getDateInstance().format(new Date()));}
-   else if(c.contains("hello")||c.contains("hi jarvis")){say("Hello. JARVIS is online. What do you need?");}
-   else if(c.contains("help")){say("I can open apps, adjust volume and brightness, control the flashlight, open Wi-Fi and Bluetooth settings, start calls and texts, set alarms and timers, search the web, navigate your phone, tap and click screen items, type into focused fields, swipe, and read screen text when Accessibility is enabled.");}
-   else{say("Command not recognized. Say help to hear available commands.");}
-  }catch(Exception e){say("I couldn't complete that action: "+e.getMessage());}
+   else if(c.contains("time")){say("The time is "+DateFormat.getTimeInstance().format(new Date()));}
+   else if(c.contains("date")||c.contains("day is it")){say("Today is "+DateFormat.getDateInstance().format(new Date()));}
+   else if(c.contains("who are you")||c.contains("your name")){say("I am JARVIS, your personal Android assistant. I can run phone commands, speak responses, and remember one saved note.");}
+   else if(c.contains("hello")||c.equals("hi")||c.contains("hi jarvis")){say("Hello. All systems are online. What do you need?");}
+   else if(c.contains("thank")){say("You're welcome. Always ready.");}
+   else if(c.contains("help")||c.contains("what can you do")){say("I can open installed apps, check battery, tell time and date, save a memory, control volume, brightness and flashlight, open Wi-Fi and Bluetooth settings, prepare calls and texts, set alarms and timers, search the web, navigate the phone, tap, swipe, click, type and read screen text when Accessibility is enabled.");}
+   else{say("I don't know that command yet. Try help to hear what I can do.");}
+  }catch(Exception e){say("I couldn't complete that action. "+e.getMessage());}
  }
  private void openApp(String name){
-  String n=name.toLowerCase(Locale.ROOT);
-  String[] guesses={n,"com.google.android.youtube","com.android.chrome","com.google.android.apps.maps","com.android.settings","com.android.camera","com.google.android.dialer","com.whatsapp"};
-  if(n.contains("youtube"))guesses=new String[]{"com.google.android.youtube"};
-  else if(n.contains("chrome")||n.contains("browser"))guesses=new String[]{"com.android.chrome","com.chrome.beta"};
-  else if(n.contains("map"))guesses=new String[]{"com.google.android.apps.maps"};
-  else if(n.contains("setting"))guesses=new String[]{"com.android.settings"};
-  else if(n.contains("camera"))guesses=new String[]{"com.android.camera","com.google.android.GoogleCamera"};
-  else if(n.contains("phone")||n.contains("dialer"))guesses=new String[]{"com.google.android.dialer","com.android.dialer"};
-  else if(n.contains("whatsapp"))guesses=new String[]{"com.whatsapp"};
-  else if(n.contains("telegram"))guesses=new String[]{"org.telegram.messenger"};
-  else if(n.contains("music"))guesses=new String[]{"com.spotify.music","com.google.android.music"};
-  for(String pkg:guesses){Intent i=getPackageManager().getLaunchIntentForPackage(pkg);if(i!=null){startActivity(i);say("Opening "+name);return;}}
-  for(android.content.pm.ApplicationInfo a:getPackageManager().getInstalledApplications(0)){String label=getPackageManager().getApplicationLabel(a).toString();if(label.toLowerCase(Locale.ROOT).contains(n)){Intent i=getPackageManager().getLaunchIntentForPackage(a.packageName);if(i!=null){startActivity(i);say("Opening "+label);return;}}}
-  say("I couldn't find "+name+" on this phone.");
+  String n=name.toLowerCase(Locale.ROOT);PackageManager pm=getPackageManager();
+  if(Build.VERSION.SDK_INT>=33){for(ResolveInfo ri:pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),PackageManager.ResolveInfoFlags.of(0))){String label=ri.loadLabel(pm).toString();if(label.toLowerCase(Locale.ROOT).contains(n)){Intent i=pm.getLaunchIntentForPackage(ri.activityInfo.packageName);if(i!=null){startActivity(i);say("Opening "+label+".");return;}}}}
+  else{for(ResolveInfo ri:pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)){String label=ri.loadLabel(pm).toString();if(label.toLowerCase(Locale.ROOT).contains(n)){Intent i=pm.getLaunchIntentForPackage(ri.activityInfo.packageName);if(i!=null){startActivity(i);say("Opening "+label+".");return;}}}}
+  say("I couldn't find "+name+" among the available apps.");
  }
  private void openIntent(Intent i,String label){if(i.resolveActivity(getPackageManager())!=null){startActivity(i);say("Opening "+label+".");}else say(label+" is not available on this device.");}
  private void readScreen(){JarvisAccessibilityService s=JarvisAccessibilityService.instance;if(s==null){say("Enable JARVIS Accessibility first.");startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));}else say(s.readScreen());}
