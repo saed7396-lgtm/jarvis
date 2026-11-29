@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
   try { for(String id:camera.getCameraIdList()) if(Boolean.TRUE.equals(camera.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE))){cameraId=id;break;} } catch(Exception ignored){}
   tts=new TextToSpeech(this,status->{if(status==TextToSpeech.SUCCESS){int r=tts.setLanguage(Locale.getDefault());if(r==TextToSpeech.LANG_MISSING_DATA||r==TextToSpeech.LANG_NOT_SUPPORTED)tts.setLanguage(Locale.US);}});
   build();
-  String pending=intent.getStringExtra("jarvis_command");
+  String pending=getIntent().getStringExtra("jarvis_command");
   if(pending!=null&&!pending.trim().isEmpty())root.post(()->run(pending));
  }
 
