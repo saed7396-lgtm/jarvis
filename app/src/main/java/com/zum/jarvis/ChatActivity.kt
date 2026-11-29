@@ -79,8 +79,24 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
         prompt.setText(intent.getStringExtra("initial_prompt") ?: "")
         tts = TextToSpeech(this, this)
         initializeOfflineSpeechRecognition()
-        if (modelFile.exists() && verifyModel(modelFile)) loadModel()
-        else showModelRequired()
+        if (modelFile.exists()) {
+            downloadButton.isEnabled = false
+            status.text = "● VERIFYING OFFLINE MODEL…"
+            worker.execute {
+                val valid = verifyModel(modelFile)
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (valid) {
+                        loadModel()
+                    } else {
+                        downloadButton.isEnabled = true
+                        showModelRequired()
+                    }
+                }
+            }
+        } else {
+            showModelRequired()
+        }
     }
 
     override fun onInit(result: Int) {
@@ -464,8 +480,13 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
                 try {
                     while (recording) {
                         val count = recorder.read(buffer, 0, buffer.size)
+                        if (count < 0) error("Microphone read failed ($count)")
                         if (count > 0) {
                             for (i in 0 until count) collected.add(buffer[i] / 32768.0f)
+                        }
+                        if (collected.size >= SAMPLE_RATE * 45) {
+                            recording = false
+                            break
                         }
                     }
                     val samples = FloatArray(collected.size) { collected[it] }
@@ -497,6 +518,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
                         addBubble("JARVIS", "I couldn't transcribe that recording: ${e.message ?: "unknown error"}", false)
                     }
                 } finally {
+                    runCatching { recorder.stop() }
                     runCatching { recorder.release() }
                     if (audioRecord === recorder) audioRecord = null
                     runOnUiThread {
