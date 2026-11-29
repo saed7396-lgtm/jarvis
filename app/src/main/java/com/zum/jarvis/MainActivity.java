@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
   camera=(CameraManager)getSystemService(CAMERA_SERVICE);
   prefs=getSharedPreferences("jarvis_memory",MODE_PRIVATE);
   try { for(String id:camera.getCameraIdList()) if(Boolean.TRUE.equals(camera.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE))){cameraId=id;break;} } catch(Exception ignored){}
-  tts=new TextToSpeech(this,status->{if(status==TextToSpeech.SUCCESS){tts.setLanguage(Locale.US);try{for(TextToSpeech.Voice voice:tts.getVoices()){if(!voice.isNetworkConnectionRequired()&&"en".equals(voice.getLocale().getLanguage())){tts.setVoice(voice);break;}}}catch(Exception ignored){}}});
+  tts=new TextToSpeech(this,status->{if(status==TextToSpeech.SUCCESS){tts.setLanguage(Locale.US);try{for(android.speech.tts.Voice voice:tts.getVoices()){if(!voice.isNetworkConnectionRequired()&&"en".equals(voice.getLocale().getLanguage())){tts.setVoice(voice);break;}}}catch(Exception ignored){}}});
   build();
   showStartupAnimation();
   String pending=getIntent().getStringExtra("jarvis_command");
@@ -173,7 +173,7 @@ public class MainActivity extends Activity {
   private final android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
   private final long started=SystemClock.uptimeMillis();
   private final android.graphics.Path hex=new android.graphics.Path();
-  BootIntroView(Context c){super(c);setLayerType(View.LAYER_TYPE_HARDWARE,null);setClickable(true);setFocusable(true);}
+  BootIntroView(Context c){super(c);setLayerType(View.LAYER_TYPE_HARDWARE,null);}
   @Override protected void onDraw(android.graphics.Canvas c){
    super.onDraw(c);
    float elapsed=(SystemClock.uptimeMillis()-started)/1000f;
