@@ -43,84 +43,91 @@ public class MainActivity extends Activity {
   build();
  }
 
- private TextView batteryMetric,cpuMetric,memoryMetric,networkMetric;
- private final Handler hudHandler=new Handler(Looper.getMainLooper());
- private final Runnable hudRefresh=new Runnable(){public void run(){refreshHud();hudHandler.postDelayed(this,1500);}};
+ private HexHudView hexHud;
  private void build(){
   getWindow().setStatusBarColor(0xFF08090D);getWindow().setNavigationBarColor(0xFF08090D);
-  FrameLayout stage=new FrameLayout(this);
-  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);
-  root=new LinearLayout(this);root.setOrientation(1);root.setPadding(16,12,16,28);root.setBackgroundColor(0xFF08090D);root.setClipChildren(false);scroll.addView(root);
-  stage.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
-  LinearLayout header=new LinearLayout(this);header.setOrientation(1);header.setGravity(Gravity.CENTER);header.setPadding(4,8,4,4);root.addView(header,new LinearLayout.LayoutParams(-1,-2));
-  TextView title=label("J.A.R.V.I.S",27,0xFFFFC45A);title.setGravity(Gravity.CENTER);title.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));title.setLetterSpacing(.24f);header.addView(title);
-  TextView sub=label("STARK INDUSTRIES  /  PERSONAL SYSTEM",10,0xFFB77B43);sub.setGravity(Gravity.CENTER);sub.setLetterSpacing(.16f);header.addView(sub);
-  LinearLayout statusBar=new LinearLayout(this);statusBar.setGravity(Gravity.CENTER);statusBar.setPadding(0,12,0,2);root.addView(statusBar);
-  TextView status=label("● ONLINE",10,0xFFFFC45A);status.setLetterSpacing(.12f);statusBar.addView(status);
-  TextView divider=label("   /   ",10,0xFF75442C);statusBar.addView(divider);
-  TextView mode=label("LOCAL SYSTEMS",10,0xFFB77B43);mode.setLetterSpacing(.1f);statusBar.addView(mode);
-  ReactorView orb=new ReactorView(this);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,340);rp.setMargins(0,2,0,0);root.addView(orb,rp);
-  TextView reactorCaption=label("ARC REACTOR  •  CORE STABLE",9,0xFFD89A4B);reactorCaption.setGravity(Gravity.CENTER);reactorCaption.setLetterSpacing(.14f);root.addView(reactorCaption);
-  TextView live=label("SYSTEM TELEMETRY",11,0xFFFFC45A);live.setLetterSpacing(.18f);live.setPadding(2,20,2,8);root.addView(live);
-  LinearLayout row1=new LinearLayout(this);row1.setOrientation(0);root.addView(row1);
-  batteryMetric=metric(row1,"BATTERY","--%");
-  cpuMetric=metric(row1,"CPU LOAD","--%");
-  LinearLayout row2=new LinearLayout(this);row2.setOrientation(0);root.addView(row2);
-  memoryMetric=metric(row2,"MEMORY","-- GB");
-  networkMetric=metric(row2,"NETWORK","CHECKING");
-  state=label("ALL SYSTEMS NOMINAL",10,0xFFDBA75D);state.setGravity(Gravity.CENTER);state.setLetterSpacing(.16f);state.setPadding(0,12,0,8);root.addView(state);
-  answer=label("Good day. JARVIS is ready. How may I assist?",16,0xFFF3E8D5);answer.setGravity(Gravity.CENTER);answer.setPadding(12,12,12,12);answer.setMinHeight(58);root.addView(answer,new LinearLayout.LayoutParams(-1,-2));
-  input=new EditText(this);input.setSingleLine(true);input.setTextColor(0xFFF8EBDD);input.setHintTextColor(0xFF96765A);input.setHint("ENTER COMMAND");input.setTextSize(14);input.setLetterSpacing(.04f);input.setPadding(16,0,16,0);input.setImeOptions(EditorInfo.IME_ACTION_SEND);input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFB77B43));root.addView(input,new LinearLayout.LayoutParams(-1,52));
+  root=new LinearLayout(this);root.setOrientation(1);root.setGravity(Gravity.CENTER_HORIZONTAL);root.setPadding(12,8,12,16);root.setBackgroundColor(0xFF08090D);
+  TextView title=label("J.A.R.V.I.S",24,0xFFFFC45A);title.setGravity(Gravity.CENTER);title.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));title.setLetterSpacing(.22f);root.addView(title,new LinearLayout.LayoutParams(-1,38));
+  TextView sub=label("STARK INDUSTRIES  /  TACTICAL INTERFACE",9,0xFFB77B43);sub.setGravity(Gravity.CENTER);sub.setLetterSpacing(.16f);root.addView(sub);
+  state=label("● SYSTEM ONLINE     /     LOCAL MODE",10,0xFFFFC45A);state.setGravity(Gravity.CENTER);state.setPadding(0,8,0,2);root.addView(state);
+  hexHud=new HexHudView(this);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,0,1);hp.setMargins(0,2,0,0);root.addView(hexHud,hp);
+  answer=label("JARVIS READY. AWAITING YOUR COMMAND.",12,0xFFF1E5D2);answer.setGravity(Gravity.CENTER);answer.setPadding(8,6,8,6);root.addView(answer,new LinearLayout.LayoutParams(-1,-2));
+  input=new EditText(this);input.setSingleLine(true);input.setTextColor(0xFFFFEBD0);input.setHintTextColor(0xFF9D7958);input.setHint("ENTER COMMAND");input.setTextSize(14);input.setLetterSpacing(.06f);input.setPadding(14,0,14,0);input.setImeOptions(EditorInfo.IME_ACTION_SEND);input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFD99A45));root.addView(input,new LinearLayout.LayoutParams(-1,48));
   input.setOnEditorActionListener((v,action,event)->{run(input.getText().toString());return true;});
-  addButton("EXECUTE",()->run(input.getText().toString()),true);
-  addButton("MICROPHONE  /  TALK TO JARVIS",this::listen,false);
-  TextView quick=label("QUICK ACCESS",11,0xFFFFC45A);quick.setLetterSpacing(.18f);quick.setPadding(2,20,2,8);root.addView(quick);
-  LinearLayout q1=new LinearLayout(this);q1.setOrientation(0);root.addView(q1);
-  addCompact(q1,"BATTERY",()->run("battery"));addCompact(q1,"TIME",()->run("time"));
-  LinearLayout q2=new LinearLayout(this);q2.setOrientation(0);root.addView(q2);
-  addCompact(q2,"YOUTUBE",()->run("open YouTube"));addCompact(q2,"FLASHLIGHT",()->run("flashlight"));
-  LinearLayout q3=new LinearLayout(this);q3.setOrientation(0);root.addView(q3);
-  addCompact(q3,"READ SCREEN",()->run("read screen"));addCompact(q3,"PHONE CONTROL",()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-  TextView logTitle=label("COMMAND LOG",11,0xFFFFC45A);logTitle.setLetterSpacing(.18f);logTitle.setPadding(2,18,2,6);root.addView(logTitle);
-  historyBox=new LinearLayout(this);historyBox.setOrientation(1);root.addView(historyBox);refreshHistory();
-  addButton("APP PERMISSIONS",()->startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))),false);
-  addButton("CLEAR COMMAND HISTORY",()->{prefs.edit().remove("history").apply();refreshHistory();say("Command history cleared.");},false);
-  addButton("CLEAR JARVIS MEMORY",()->{prefs.edit().remove("memory").apply();say("Your saved memory has been cleared.");},false);
-  TextView foot=label("STARK INDUSTRIES  •  PERSONAL ASSISTANT",9,0xFF76543D);foot.setGravity(Gravity.CENTER);foot.setLetterSpacing(.12f);foot.setPadding(0,18,0,0);root.addView(foot);
-  setContentView(stage);refreshHud();hudHandler.post(hudRefresh);
-  root.setAlpha(0f);root.setTranslationY(18f);root.animate().alpha(1f).translationY(0f).setDuration(650).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-  showBootSequence(stage);
+  LinearLayout controls=new LinearLayout(this);controls.setOrientation(0);root.addView(controls,new LinearLayout.LayoutParams(-1,52));
+  addBottomControl(controls,"EXECUTE",()->run(input.getText().toString()),true);
+  addBottomControl(controls,"◉  VOICE",this::listen,false);
+  addBottomControl(controls,"LOG",()->showHistoryDialog(),false);
+  setContentView(root);refreshHexHud();hudHandler.post(hudRefresh);
+  root.setAlpha(0f);root.setTranslationY(12f);root.animate().alpha(1f).translationY(0f).setDuration(500).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+  showHexBoot();
  }
- private void showBootSequence(FrameLayout stage){
-  LinearLayout intro=new LinearLayout(this);intro.setOrientation(1);intro.setGravity(Gravity.CENTER);intro.setBackgroundColor(0xFF08090D);
-  TextView mark=label("STARK INDUSTRIES",18,0xFFFFC45A);mark.setGravity(Gravity.CENTER);mark.setLetterSpacing(.22f);mark.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));intro.addView(mark);
-  TextView boot=label("J.A.R.V.I.S  /  INITIALIZING",10,0xFFB77B43);boot.setGravity(Gravity.CENTER);boot.setLetterSpacing(.16f);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=12;intro.addView(boot,bp);
-  View line=new View(this);line.setBackgroundColor(0xFFFF8A32);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(180,2);lp.topMargin=18;intro.addView(line,lp);line.setScaleX(0f);
-  stage.addView(intro,new FrameLayout.LayoutParams(-1,-1));
-  line.animate().scaleX(1f).setDuration(900).start();
-  intro.animate().alpha(0f).setStartDelay(1250).setDuration(450).withEndAction(()->stage.removeView(intro)).start();
+ private void addBottomControl(LinearLayout row,String text,Runnable action,boolean primary){
+  TextView b=label(text,11,primary?0xFFFFE8C5:0xFFE5C69D);b.setGravity(Gravity.CENTER);b.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));b.setLetterSpacing(.08f);
+  android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();bg.setColor(primary?0xFF702318:0xFF171116);bg.setCornerRadius(5);bg.setStroke(1,primary?0xFFE8A447:0xFF75442C);b.setBackground(bg);
+  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,1);p.setMargins(3,2,3,2);row.addView(b,p);b.setOnClickListener(v->action.run());
  }
- private void addCompact(LinearLayout row,String text,Runnable action){
-  TextView b=label(text,10,0xFFF1D8B5);b.setGravity(Gravity.CENTER);b.setLetterSpacing(.06f);b.setPadding(6,12,6,12);b.setMinHeight(48);b.setClickable(true);b.setFocusable(true);
-  android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();bg.setColor(0xFF171116);bg.setCornerRadius(7);bg.setStroke(1,0xFF75442C);b.setBackground(bg);
-  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(3,3,3,3);row.addView(b,p);b.setOnClickListener(v->action.run());
+ private void showHistoryDialog(){String h=prefs.getString("history","No commands yet.");new AlertDialog.Builder(this).setTitle("JARVIS COMMAND LOG").setMessage(h).setPositiveButton("CLOSE",null).setNeutralButton("CLEAR",(d,w)->{prefs.edit().remove("history").apply();}).show();}
+ private void showHexBoot(){
+  TextView boot=label("STARK INDUSTRIES  /  SYSTEM ONLINE",12,0xFFFFC45A);boot.setGravity(Gravity.CENTER);boot.setBackgroundColor(0xFF08090D);root.addView(boot,0,new LinearLayout.LayoutParams(-1,0));
+  boot.setAlpha(0f);boot.animate().alpha(1f).setDuration(280).withEndAction(()->boot.animate().alpha(0f).setStartDelay(420).setDuration(350).withEndAction(()->root.removeView(boot)).start()).start();
  }
- private TextView metric(LinearLayout row,String caption,String initial){
-  LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setGravity(Gravity.CENTER);card.setPadding(8,8,8,8);card.setMinimumHeight(96);
-  android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();bg.setColor(0xFF151116);bg.setCornerRadius(9);bg.setStroke(1,0xFF75442C);card.setBackground(bg);
-  LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,96,1);cp.setMargins(4,4,4,4);row.addView(card,cp);
-  TextView value=label(initial,21,0xFFFFC45A);value.setGravity(Gravity.CENTER);value.setIncludeFontPadding(true);value.setSingleLine(true);value.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));card.addView(value,new LinearLayout.LayoutParams(-1,48));
-  TextView cap=label(caption,9,0xFFB77B43);cap.setGravity(Gravity.CENTER);cap.setLetterSpacing(.12f);cap.setSingleLine(true);card.addView(cap,new LinearLayout.LayoutParams(-1,24));
-  return value;
- }
- private void refreshHud(){
-  try{
-   Intent b=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-   if(b!=null){int level=b.getIntExtra("level",-1),scale=b.getIntExtra("scale",100);int pct=level*100/Math.max(1,scale);batteryMetric.setText(pct+"%");}
-   ActivityManager am=(ActivityManager)getSystemService(ACTIVITY_SERVICE);ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo();am.getMemoryInfo(mi);long total=mi.totalMem/1024/1024,used=total-mi.availMem/1024/1024;memoryMetric.setText(used/1024+" / "+total/1024+" GB");
-   double load=0;try{java.io.BufferedReader br=new java.io.BufferedReader(new java.io.FileReader("/proc/loadavg"));String line=br.readLine();br.close();if(line!=null)load=Double.parseDouble(line.split(" ")[0]);}catch(Exception ignored){}int cores=Math.max(1,Runtime.getRuntime().availableProcessors());cpuMetric.setText(Math.min(100,(int)(load/cores*100))+"%");
-   android.net.ConnectivityManager cm=(android.net.ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);android.net.Network nw=cm.getActiveNetwork();android.net.NetworkCapabilities nc=nw==null?null:cm.getNetworkCapabilities(nw);String net=nc==null?"OFFLINE":nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)?"WI-FI":nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)?"MOBILE":nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)?"ETHERNET":"ONLINE";networkMetric.setText(net);
-  }catch(Exception ignored){}
+ private final Handler hudHandler=new Handler(Looper.getMainLooper());
+ private final Runnable hudRefresh=new Runnable(){public void run(){refreshHexHud();hudHandler.postDelayed(this,1500);}};
+ private void refreshHexHud(){if(hexHud!=null)hexHud.invalidate();}
+ private class HexHudView extends View{
+  private final android.graphics.Paint p=new android.graphics.Paint(3);
+  private final float[][] centers=new float[6][2];
+  private final android.graphics.RectF[] hit=new android.graphics.RectF[6];
+  private final String[] names={"BATTERY","CPU LOAD","MEMORY","NETWORK","VOICE","PHONE"};
+  private final String[] vals={"--%","--%","-- GB","CHECK","READY","CONTROL"};
+  private float scale=1,cx,cy;
+  private long started=SystemClock.uptimeMillis();
+  HexHudView(Context c){super(c);setLayerType(View.LAYER_TYPE_SOFTWARE,null);for(int i=0;i<6;i++)hit[i]=new android.graphics.RectF();}
+  private void polygon(android.graphics.Canvas c,float x,float y,float rx,float ry,float cut){
+   android.graphics.Path path=new android.graphics.Path();path.moveTo(x-rx+cut,y-ry);path.lineTo(x+rx-cut,y-ry);path.lineTo(x+rx,y-ry+cut);path.lineTo(x+rx,y+ry-cut);path.lineTo(x+rx-cut,y+ry);path.lineTo(x-rx+cut,y+ry);path.lineTo(x-rx,y+ry-cut);path.lineTo(x-rx,y-ry+cut);path.close();c.drawPath(path,p);
+  }
+  private void panel(android.graphics.Canvas c,int i,float x,float y,float rx,float ry,String name,String val){
+   centers[i][0]=x;centers[i][1]=y;hit[i].set(x-rx,y-ry,x+rx,y+ry);
+   p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xE8171116);polygon(c,x,y,rx,ry,Math.min(13,rx*.22f));
+   p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(1.4f);p.setColor(i==4?0xFFFFB94F:0xFF8D4B2D);polygon(c,x,y,rx,ry,Math.min(13,rx*.22f));
+   p.setStyle(android.graphics.Paint.Style.FILL);p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));p.setTextSize(Math.max(8,Math.min(10,rx*.15f)));p.setColor(0xFFD49A59);c.drawText(name,x,y-5,p);
+   p.setTextSize(Math.max(10,Math.min(13,rx*.19f)));p.setColor(0xFFFFE0A6);c.drawText(val,x,y+13,p);
+  }
+  @Override protected void onDraw(android.graphics.Canvas c){
+   super.onDraw(c);float w=getWidth(),h=getHeight();cx=w/2;cy=h/2;float s=Math.min(w/390f,h/440f);scale=Math.max(.72f,Math.min(1.08f,s));
+   c.save();c.translate(cx,cy);c.scale(scale,scale);
+   p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(0x332A7890);
+   for(int i=0;i<3;i++)c.drawCircle(0,0,105+i*12,p);
+   float pulse=.5f+.5f*(float)Math.sin((SystemClock.uptimeMillis()-started)/550.0);
+   p.setColor(0x44FF8A32);p.setStrokeWidth(2);c.drawCircle(0,0,92+pulse*4,p);
+   float[][] pos={{-91,-145},{91,-145},{-151,0},{151,0},{-91,145},{91,145}};
+   String[] dynamic=telemetryValues();
+   for(int i=0;i<6;i++)panel(c,i,pos[i][0],pos[i][1],i==2||i==3?43:48,34,names[i],dynamic[i]);
+   p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xFF1D1110);polygon(c,0,0,78,91,22);
+   p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(0xFFFFB53F);polygon(c,0,0,78,91,22);
+   p.setStrokeWidth(1);p.setColor(0xFFFF572D);polygon(c,0,0,68,80,18);
+   float spin=(SystemClock.uptimeMillis()-started)/18f;
+   p.setColor(0xFFFFC45A);p.setStrokeWidth(2.5f);android.graphics.RectF arc=new android.graphics.RectF(-56,-65,56,65);c.drawArc(arc,spin%360,105,false,p);
+   p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xFFB52C1D);c.drawCircle(0,0,34,p);p.setColor(0xFFFFD36A);c.drawCircle(0,0,23,p);p.setColor(0xFFFFF0C9);c.drawCircle(0,0,10,p);
+   p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setTextSize(8);p.setColor(0xFFFFD99A);c.drawText("J.A.R.V.I.S",0,115,p);
+   c.restore();postInvalidateDelayed(70);
+  }
+  private String[] telemetryValues(){
+   String[] v={"--%","--%","-- GB","CHECK","READY","CONTROL"};
+   try{Intent b=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));if(b!=null){int l=b.getIntExtra("level",-1),s=b.getIntExtra("scale",100);v[0]=(l*100/Math.max(1,s))+"%";}
+   ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo();((ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);long total=mi.totalMem/1048576,used=total-mi.availMem/1048576;v[2]=(used/1024)+"/"+(total/1024)+"G";
+   double load=0;try{java.io.BufferedReader r=new java.io.BufferedReader(new java.io.FileReader("/proc/loadavg"));String line=r.readLine();r.close();if(line!=null)load=Double.parseDouble(line.split(" ")[0]);}catch(Exception ignored){}v[1]=Math.min(100,(int)(load/Math.max(1,Runtime.getRuntime().availableProcessors())*100))+"%";
+   android.net.ConnectivityManager cm=(android.net.ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);android.net.Network n=cm.getActiveNetwork();android.net.NetworkCapabilities nc=n==null?null:cm.getNetworkCapabilities(n);v[3]=nc==null?"OFFLINE":nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)?"WI-FI":nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)?"MOBILE":"ONLINE";
+   }catch(Exception ignored){}return v;
+  }
+  @Override public boolean onTouchEvent(android.view.MotionEvent e){
+   if(e.getAction()==MotionEvent.ACTION_UP){float x=e.getX()/scale+(cx*(1/scale-1)),y=e.getY()/scale+(cy*(1/scale-1));float lx=x-cx,ly=y-cy;
+    int selected=-1;float best=Float.MAX_VALUE;for(int i=0;i<6;i++){float dx=lx-centers[i][0],dy=ly-centers[i][1],d=dx*dx+dy*dy;if(hit[i].contains(lx,ly)&&d<best){best=d;selected=i;}}
+    if(selected==0)run("battery");else if(selected==1)run("cpu");else if(selected==2)run("memory");else if(selected==3)run("network");else if(selected==4)listen();else if(selected==5)startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+    return true;
+   }return true;
+  }
  }
  private TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.NORMAL));t.setIncludeFontPadding(true);return t;}
  private class ReactorView extends View {
