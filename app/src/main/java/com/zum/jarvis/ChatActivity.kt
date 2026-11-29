@@ -914,8 +914,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
             value == "cancel reminders" || value == "cancel all reminders"
         if (!automation && actions.none { value.startsWith(it) }) return false
         startActivity(android.content.Intent(this, MainActivity::class.java)
-            .putExtra("jarvis_command", text)
-            .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            .putExtra("jarvis_command", text))
         return true
     }
 
