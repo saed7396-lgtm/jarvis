@@ -83,7 +83,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
             "Hindi" -> "Reply in Hindi."
             "Arabic" -> "Reply in Arabic."
             else -> "Reply in the same language the user uses. If the user switches languages, follow them."
-        }
+        } + JarvisMemory.contextForAI(this)
     )
 
     private fun showLanguageDialog() {
@@ -902,19 +902,37 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
     private fun sendMessage() {
         val text = prompt.text.toString().trim()
         if (text.isEmpty()) return
+        prompt.setText("")
+        addBubble("YOU", text, true)
+        saveMessage("user", text)
+        val lower = text.lowercase(Locale.ROOT)
+        if (lower.startsWith("remember that ") || lower.startsWith("remember ")) {
+            val note = text.substring(if (lower.startsWith("remember that ")) 14 else 9).trim()
+            val count = JarvisMemory.add(this, note)
+            val reply = if (note.isEmpty()) "Tell me what you want me to remember." else "Saved. I now have $count memories. I'll use them in new chats."
+            addBubble("JARVIS", reply, false); saveMessage("assistant", reply); speak(reply); return
+        }
+        if (lower == "what do you remember" || lower == "memory") {
+            val notes = JarvisMemory.get(this)
+            val reply = if (notes.isEmpty()) "I don't have saved memories yet. Say: remember that followed by a note."
+                else "I remember " + notes.size + " note(s): " + notes.joinToString("; ")
+            addBubble("JARVIS", reply, false); saveMessage("assistant", reply); speak(reply); return
+        }
+        if (lower == "forget memory" || lower == "clear memory" || lower == "forget everything") {
+            JarvisMemory.clear(this); val reply = "All saved memories cleared."
+            addBubble("JARVIS", reply, false); saveMessage("assistant", reply); speak(reply); return
+        }
         val active = conversation
         if (active == null) {
             addBubble("JARVIS", "Install the offline AI model first using the download button above.", false)
             return
         }
-        prompt.setText("")
-        addBubble("YOU", text, true)
-        saveMessage("user", text)
         sendButton.isEnabled = false
         status.text = "● THINKING ON DEVICE…"
         worker.execute {
             try {
-                val answer = active.sendMessage(text).toString().trim()
+                val memoryContext = JarvisMemory.contextForAI(this)
+                val answer = active.sendMessage(if (memoryContext.isEmpty()) text else memoryContext + "\n\nCurrent user message: " + text).toString().trim()
                 runOnUiThread {
                     val reply = answer.ifEmpty { "I couldn't generate a response. Try again." }
                     addBubble("JARVIS", reply, false)
