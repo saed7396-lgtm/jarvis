@@ -37,6 +37,10 @@ public class MainActivity extends Activity {
 
  @Override public void onCreate(Bundle b) {
   super.onCreate(b);
+  if (getIntent()!=null && "com.zum.jarvis.WAKE_WORD".equals(getIntent().getAction())) {
+   openChatFromWakeWord();
+   return;
+  }
   getWindow().setStatusBarColor(0xFF100806);
   getWindow().setNavigationBarColor(0xFF100806);
   audio=(AudioManager)getSystemService(AUDIO_SERVICE);
@@ -45,7 +49,20 @@ public class MainActivity extends Activity {
   try { for(String id:camera.getCameraIdList()) if(Boolean.TRUE.equals(camera.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE))){cameraId=id;break;} } catch(Exception ignored){}
   tts=new TextToSpeech(this,status->{if(status==TextToSpeech.SUCCESS){int r=tts.setLanguage(Locale.getDefault());if(r==TextToSpeech.LANG_MISSING_DATA||r==TextToSpeech.LANG_NOT_SUPPORTED)tts.setLanguage(Locale.US);}});
   build();
-  if (getIntent()!=null && "com.zum.jarvis.WAKE_WORD".equals(getIntent().getAction())) root.postDelayed(this::listen,500);
+ }
+
+ @Override protected void onNewIntent(Intent intent) {
+  super.onNewIntent(intent);
+  setIntent(intent);
+  if (intent!=null && "com.zum.jarvis.WAKE_WORD".equals(intent.getAction())) openChatFromWakeWord();
+ }
+
+ private void openChatFromWakeWord() {
+  Intent chat=new Intent(this,ChatActivity.class);
+  chat.putExtra("start_recording",true);
+  chat.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+  startActivity(chat);
+  finish();
  }
 
  private HexHudView hexHud;
