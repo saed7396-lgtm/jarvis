@@ -44,29 +44,30 @@ public class MainActivity extends Activity {
  }
 
  private HexHudView hexHud;
+ private int dp(float value){return (int)(value*getResources().getDisplayMetrics().density+0.5f);}
  private void build(){
   getWindow().setStatusBarColor(0xFF08090D);getWindow().setNavigationBarColor(0xFF08090D);
-  root=new LinearLayout(this);root.setOrientation(1);root.setGravity(Gravity.CENTER_HORIZONTAL);root.setPadding(12,8,12,16);root.setBackgroundColor(0xFF08090D);
-  TextView title=label("J.A.R.V.I.S",24,0xFFFFC45A);title.setGravity(Gravity.CENTER);title.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));title.setLetterSpacing(.22f);root.addView(title,new LinearLayout.LayoutParams(-1,38));
-  TextView sub=label("STARK INDUSTRIES  /  TACTICAL INTERFACE",9,0xFFB77B43);sub.setGravity(Gravity.CENTER);sub.setLetterSpacing(.16f);root.addView(sub);
-  state=label("● SYSTEM ONLINE     /     LOCAL MODE",10,0xFFFFC45A);state.setGravity(Gravity.CENTER);state.setPadding(0,8,0,2);root.addView(state);
-  hexHud=new HexHudView(this);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,0,1);hp.setMargins(0,2,0,0);root.addView(hexHud,hp);
-  answer=label("JARVIS READY. AWAITING YOUR COMMAND.",12,0xFFF1E5D2);answer.setGravity(Gravity.CENTER);answer.setPadding(8,6,8,6);root.addView(answer,new LinearLayout.LayoutParams(-1,-2));
-  input=new EditText(this);input.setSingleLine(true);input.setTextColor(0xFFFFEBD0);input.setHintTextColor(0xFF9D7958);input.setHint("ENTER COMMAND");input.setTextSize(14);input.setLetterSpacing(.06f);input.setPadding(14,0,14,0);input.setImeOptions(EditorInfo.IME_ACTION_SEND);input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFD99A45));root.addView(input,new LinearLayout.LayoutParams(-1,48));
+  root=new LinearLayout(this);root.setOrientation(1);root.setGravity(Gravity.CENTER_HORIZONTAL);root.setPadding(dp(14),dp(8),dp(14),dp(8));root.setBackgroundColor(0xFF08090D);
+  TextView title=label("J.A.R.V.I.S",27,0xFFFFC45A);title.setGravity(Gravity.CENTER);title.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));title.setLetterSpacing(.22f);root.addView(title,new LinearLayout.LayoutParams(-1,dp(46)));
+  TextView sub=label("STARK INDUSTRIES  /  TACTICAL INTERFACE",10,0xFFB77B43);sub.setGravity(Gravity.CENTER);sub.setLetterSpacing(.16f);root.addView(sub,new LinearLayout.LayoutParams(-1,dp(22)));
+  state=label("● SYSTEM ONLINE     /     LOCAL MODE",11,0xFFFFC45A);state.setGravity(Gravity.CENTER);state.setPadding(0,dp(5),0,dp(8));root.addView(state,new LinearLayout.LayoutParams(-1,dp(34)));
+  hexHud=new HexHudView(this);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,0,1);hp.setMargins(0,dp(4),0,dp(4));root.addView(hexHud,hp);
+  answer=label("JARVIS READY. AWAITING YOUR COMMAND.",14,0xFFF1E5D2);answer.setGravity(Gravity.CENTER);answer.setPadding(dp(8),dp(8),dp(8),dp(8));root.addView(answer,new LinearLayout.LayoutParams(-1,-2));
+  input=new EditText(this);input.setSingleLine(true);input.setTextColor(0xFFFFEBD0);input.setHintTextColor(0xFF9D7958);input.setHint("ENTER COMMAND");input.setTextSize(16);input.setLetterSpacing(.06f);input.setPadding(dp(14),0,dp(14),0);input.setImeOptions(EditorInfo.IME_ACTION_SEND);input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFD99A45));root.addView(input,new LinearLayout.LayoutParams(-1,dp(52)));
   input.setOnEditorActionListener((v,action,event)->{run(input.getText().toString());return true;});
-  LinearLayout controls=new LinearLayout(this);controls.setOrientation(0);root.addView(controls,new LinearLayout.LayoutParams(-1,52));
+  LinearLayout controls=new LinearLayout(this);controls.setOrientation(0);root.addView(controls,new LinearLayout.LayoutParams(-1,dp(56)));
   addBottomControl(controls,"EXECUTE",()->run(input.getText().toString()),true);
   addBottomControl(controls,"◉  VOICE",this::listen,false);
   addBottomControl(controls,"OPTIONS",()->showOptionsDialog(),false);
   addBottomControl(controls,"LOG",()->showHistoryDialog(),false);
   setContentView(root);refreshHexHud();hudHandler.post(hudRefresh);
-  root.setAlpha(0f);root.setTranslationY(12f);root.animate().alpha(1f).translationY(0f).setDuration(500).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+  root.setAlpha(0f);root.setTranslationY(dp(12));root.animate().alpha(1f).translationY(0f).setDuration(500).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
   showHexBoot();
  }
  private void addBottomControl(LinearLayout row,String text,Runnable action,boolean primary){
   TextView b=label(text,11,primary?0xFFFFE8C5:0xFFE5C69D);b.setGravity(Gravity.CENTER);b.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));b.setLetterSpacing(.08f);
   android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();bg.setColor(primary?0xFF702318:0xFF171116);bg.setCornerRadius(5);bg.setStroke(1,primary?0xFFE8A447:0xFF75442C);b.setBackground(bg);
-  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,1);p.setMargins(3,2,3,2);row.addView(b,p);b.setOnClickListener(v->action.run());
+  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,1);p.setMargins(dp(3),dp(2),dp(3),dp(2));row.addView(b,p);b.setOnClickListener(v->action.run());
  }
  private void showOptionsDialog(){
   String[] names={"Battery","CPU load","Memory","Network"};
@@ -114,7 +115,7 @@ public class MainActivity extends Activity {
    c.drawText(text,x,y,p);p.setTextScaleX(1f);
   }
   @Override protected void onDraw(android.graphics.Canvas c){
-   super.onDraw(c);float w=getWidth(),h=getHeight();cx=w/2;cy=h/2;float s=Math.min(w/390f,h/440f);scale=Math.max(.72f,Math.min(1.08f,s));
+   super.onDraw(c);float w=getWidth(),h=getHeight();cx=w/2;cy=h/2;float density=getResources().getDisplayMetrics().density;float s=Math.min(w/390f,h/440f);scale=Math.max(density*.72f,Math.min(density*1.08f,s));
    c.save();c.translate(cx,cy);c.scale(scale,scale);
    p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(0x332A7890);
    for(int i=0;i<3;i++)c.drawCircle(0,0,105+i*12,p);
