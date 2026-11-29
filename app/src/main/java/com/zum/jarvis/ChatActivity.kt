@@ -73,7 +73,41 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
     private var pendingWakeRecording = false
     private lateinit var recentChatsBox: LinearLayout
 
-    private fun systemInstruction() = Contents.of("You are JARVIS, a capable, concise Android phone assistant. Speak naturally, ask useful follow-up questions, and remember the conversation. Never claim you performed a phone action unless the app actually confirms it. You run locally on the user's phone.")
+    private fun selectedLanguage(): String = prefs.getString("reply_language", "Auto") ?: "Auto"
+
+    private fun systemInstruction() = Contents.of(
+        "You are JARVIS, a capable, concise Android phone assistant. Speak naturally, ask useful follow-up questions, and remember the conversation. Never claim you performed a phone action unless the app actually confirms it. You run locally on the user's phone. " +
+        when (selectedLanguage()) {
+            "English" -> "Reply in English."
+            "Persian" -> "Reply in Persian (Farsi), using natural conversational Persian."
+            "Hindi" -> "Reply in Hindi."
+            "Arabic" -> "Reply in Arabic."
+            else -> "Reply in the same language the user uses. If the user switches languages, follow them."
+        }
+    )
+
+    private fun showLanguageDialog() {
+        val options = arrayOf("Auto", "English", "Persian", "Hindi", "Arabic")
+        val checked = options.indexOf(selectedLanguage()).coerceAtLeast(0)
+        android.app.AlertDialog.Builder(this)
+            .setTitle("JARVIS language")
+            .setSingleChoiceItems(options, checked) { dialog, which ->
+                val choice = options[which]
+                prefs.edit().putString("reply_language", choice).apply()
+                val locale = when (choice) {
+                    "Persian" -> Locale("fa")
+                    "Hindi" -> Locale("hi")
+                    "Arabic" -> Locale("ar")
+                    else -> Locale.getDefault()
+                }
+                val result = tts?.setLanguage(locale) ?: TextToSpeech.LANG_NOT_SUPPORTED
+                localTtsReady = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
+                addBubble("JARVIS", "Language saved. Start a new chat for the AI to apply it from its first reply. Spoken output requires a matching voice installed on Android. Voice recognition currently supports English only.", false)
+                dialog.dismiss()
+            }
+            .setNegativeButton("CANCEL", null)
+            .show()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -113,27 +147,28 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
             runOnUiThread { status.text = "● LOCAL SPEECH OUTPUT UNAVAILABLE" }
             return
         }
-        val voice = tts?.voices
-            ?.filter { !it.isNetworkConnectionRequired && it.locale.language == "en" }
-            ?.sortedBy { it.name }
-            ?.firstOrNull()
-        if (voice != null) {
-            tts?.voice = voice
-            localTtsReady = true
-            runOnUiThread { status.text = "● LOCAL VOICE READY" }
-        } else {
-            localTtsReady = false
-            runOnUiThread {
-                addBubble("JARVIS", "No offline English voice is installed on Android yet. Install an offline voice in your phone's Text-to-speech settings to enable spoken replies.", false)
-            }
+        val language = selectedLanguage()
+        val locale = when (language) {
+            "Persian" -> Locale("fa")
+            "Hindi" -> Locale("hi")
+            "Arabic" -> Locale("ar")
+            else -> Locale.ENGLISH
+        }
+        val languageResult = tts?.setLanguage(locale) ?: TextToSpeech.LANG_NOT_SUPPORTED
+        val voice = tts?.voices?.filter { !it.isNetworkConnectionRequired && it.locale.language == locale.language }?.sortedBy { it.name }?.firstOrNull()
+        if (voice != null) tts?.voice = voice
+        localTtsReady = languageResult != TextToSpeech.LANG_MISSING_DATA && languageResult != TextToSpeech.LANG_NOT_SUPPORTED
+        runOnUiThread {
+            status.text = if (localTtsReady) "● LOCAL VOICE READY" else "● TEXT CHAT READY"
+            if (!localTtsReady) addBubble("JARVIS", "No offline " + language.lowercase() + " voice is installed. Install it in Android Text-to-speech settings. Voice recognition currently supports English only.", false)
         }
     }
 
     private fun buildUi() {
-        val root = FrameLayout(this).apply { setBackgroundColor(Color.rgb(33, 33, 33)) }
+        val root = FrameLayout(this).apply { setBackgroundColor(Color.rgb(7, 16, 31)) }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(33, 33, 33))
+            setBackgroundColor(Color.rgb(7, 16, 31))
         }
         root.addView(content, FrameLayout.LayoutParams(-1, -1))
 
@@ -147,7 +182,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
             textSize = 25f
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(235, 235, 235))
-            background = roundedBackground(Color.rgb(48, 48, 48), 14)
+            background = roundedBackground(Color.rgb(13, 35, 59), 14)
             setOnClickListener { toggleDrawer() }
         }
         toolbar.addView(menu, LinearLayout.LayoutParams(dp(44), dp(44)))
@@ -180,7 +215,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
             textSize = 29f
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(230, 230, 230))
-            background = roundedBackground(Color.rgb(48, 48, 48), 14)
+            background = roundedBackground(Color.rgb(13, 35, 59), 14)
             contentDescription = "New chat"
             setOnClickListener { startNewChat() }
         }
@@ -191,7 +226,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
             text = "● INITIALIZING ON THIS PHONE"
             textSize = 10f
             letterSpacing = 0.06f
-            setTextColor(Color.rgb(137, 190, 178))
+            setTextColor(Color.rgb(74, 190, 255))
             setPadding(dp(18), 0, dp(18), dp(7))
         }
         content.addView(status, LinearLayout.LayoutParams(-1, dp(24)))
@@ -222,7 +257,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
             isAllCaps = false
             textSize = 13f
             setTextColor(Color.WHITE)
-            background = roundedBackground(Color.rgb(16, 130, 111), 18)
+            background = roundedBackground(Color.rgb(0, 145, 255), 18)
             setOnClickListener { downloadModel() }
         }
         val downloadParams = LinearLayout.LayoutParams(-1, dp(48)).apply {
@@ -234,7 +269,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(8), dp(5), dp(7), dp(5))
-            background = roundedBackground(Color.rgb(48, 48, 48), 24)
+            background = roundedBackground(Color.rgb(13, 35, 59), 24)
         }
         prompt = EditText(this).apply {
             hint = "Message JARVIS"
@@ -257,7 +292,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
             textSize = 17f
             isAllCaps = false
             setPadding(0, 0, 0, 0)
-            background = roundedBackground(Color.rgb(65, 65, 65), 22)
+            background = roundedBackground(Color.rgb(18, 55, 86), 22)
             contentDescription = "Talk to JARVIS"
             setOnClickListener { toggleRecording() }
         }
@@ -270,7 +305,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
             isAllCaps = false
             setPadding(0, 0, 0, dp(3))
             setTextColor(Color.WHITE)
-            background = roundedBackground(Color.rgb(16, 130, 111), 22)
+            background = roundedBackground(Color.rgb(0, 145, 255), 22)
             contentDescription = "Send message"
             setOnClickListener { sendMessage() }
         }
@@ -313,7 +348,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
             text = "YOUR PRIVATE, ON-DEVICE ASSISTANT"
             textSize = 9f
             letterSpacing = 0.1f
-            setTextColor(Color.rgb(137, 190, 178))
+            setTextColor(Color.rgb(74, 190, 255))
             setPadding(0, dp(3), 0, dp(24))
         }
         drawerPanel.addView(drawerTag)
@@ -333,6 +368,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
         }
         drawerPanel.addView(recentScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         drawerPanel.addView(drawerAction("＋   New chat") { startNewChat() })
+        drawerPanel.addView(drawerAction("Language & voice  ·  " + selectedLanguage()) { showLanguageDialog() })
         drawerPanel.addView(drawerAction("Clear current chat") { clearCurrentChat() })
         drawerPanel.addView(drawerAction("About JARVIS") {
             closeDrawer()
@@ -345,7 +381,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
         val localNote = TextView(this).apply {
             text = "LOCAL CHAT  ·  NO API KEY"
             textSize = 9f
-            setTextColor(Color.rgb(137, 190, 178))
+            setTextColor(Color.rgb(74, 190, 255))
             setPadding(dp(8), dp(14), 0, dp(8))
         }
         drawerPanel.addView(localNote)
@@ -842,7 +878,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
             } else history
             val chat = created.createConversation(
                 ConversationConfig(
-                    systemInstruction = Contents.of("You are JARVIS, a capable, concise Android phone assistant. Speak naturally, ask useful follow-up questions, and remember the conversation. Never claim you performed a phone action unless the app actually confirms it. You run locally on the user's phone."),
+                    systemInstruction = systemInstruction(),
                     initialMessages = initial
                 )
             )
@@ -910,7 +946,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
                 textSize = 16f
                 setTextColor(Color.rgb(240, 240, 240))
                 setPadding(dp(15), dp(11), dp(15), dp(11))
-                background = roundedBackground(Color.rgb(48, 48, 48), 20)
+                background = roundedBackground(Color.rgb(13, 35, 59), 20)
                 maxWidth = (resources.displayMetrics.widthPixels * 0.78f).toInt()
                 setTextIsSelectable(true)
             }
@@ -922,7 +958,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
                 setTextColor(Color.rgb(235, 250, 247))
-                background = roundedBackground(Color.rgb(28, 91, 78), 18)
+                background = roundedBackground(Color.rgb(0, 93, 155), 18)
             }
             row.addView(avatar, LinearLayout.LayoutParams(dp(34), dp(34)).apply {
                 setMargins(0, dp(1), dp(11), 0)
@@ -933,7 +969,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
                 textSize = 11f
                 letterSpacing = 0.08f
                 typeface = Typeface.DEFAULT_BOLD
-                setTextColor(Color.rgb(137, 190, 178))
+                setTextColor(Color.rgb(74, 190, 255))
                 setPadding(0, 0, 0, dp(5))
             }
             val answer = TextView(this).apply {
