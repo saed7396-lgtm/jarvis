@@ -276,7 +276,8 @@ public class MainActivity extends Activity {
   private final TextView value;
   HexTile(Context c,String title,String initial,boolean highlight){
    super(c);
-   setBackground(new HexagonDrawable(highlight?0xFFFFB94A:0xFF9A6036,0xEE19110D));
+   setLayerType(View.LAYER_TYPE_SOFTWARE,null);
+   setBackground(new HexagonDrawable(highlight?0xFFFFD978:0xFFFFC45A,0xFF8E1712));
    setPadding(dp(10),dp(8),dp(10),dp(8));
    setClickable(true);
    setFocusable(true);
@@ -311,29 +312,42 @@ public class MainActivity extends Activity {
  private class HexagonDrawable extends android.graphics.drawable.Drawable{
   private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
   private final android.graphics.Path path=new android.graphics.Path();
+  private final android.graphics.Path inner=new android.graphics.Path();
   private final int strokeColor,fillColor;
   HexagonDrawable(int stroke,int fill){strokeColor=stroke;fillColor=fill;}
+  private void makeHex(android.graphics.Path p,float left,float top,float right,float bottom,float cut){
+   p.reset();float h=bottom-top;
+   p.moveTo(left+cut,top);p.lineTo(right-cut,top);p.lineTo(right,top+h*.5f);
+   p.lineTo(right-cut,bottom);p.lineTo(left+cut,bottom);p.lineTo(left,top+h*.5f);p.close();
+  }
   @Override public void draw(android.graphics.Canvas canvas){
    android.graphics.Rect b=getBounds();
-   float w=b.width(),h=b.height(),cut=w*.23f;
-   path.reset();
-   path.moveTo(b.left+cut,b.top);
-   path.lineTo(b.right-cut,b.top);
-   path.lineTo(b.right,b.top+h*.5f);
-   path.lineTo(b.right-cut,b.bottom);
-   path.lineTo(b.left+cut,b.bottom);
-   path.lineTo(b.left,b.top+h*.5f);
-   path.close();
-   paint.setStyle(android.graphics.Paint.Style.FILL);
-   paint.setColor(fillColor);
-   canvas.drawPath(path,paint);
-   paint.setStyle(android.graphics.Paint.Style.STROKE);
-   paint.setStrokeWidth(dp(1.5f));
-   paint.setColor(strokeColor);
-   canvas.drawPath(path,paint);
-   paint.setStrokeWidth(dp(1));
-   paint.setColor(0x55FFC45A);
-   canvas.drawLine(b.left+cut,b.top+dp(4),b.right-cut,b.top+dp(4),paint);
+   float w=b.width(),h=b.height(),cut=w*.23f,inset=dp(4);
+   makeHex(path,b.left,b.top,b.right,b.bottom,cut);
+   // Deep cast shadow gives each module physical lift from the dark HUD.
+   paint.setShader(null);paint.setStyle(android.graphics.Paint.Style.FILL);
+   paint.setColor(0xFF08090D);paint.setShadowLayer(dp(7),0,dp(4),0xCC000000);
+   canvas.drawPath(path,paint);paint.clearShadowLayer();
+   // Brushed red metal: dark edges, warm red center, narrow reflected highlight.
+   paint.setShader(new android.graphics.LinearGradient(0,b.top,0,b.bottom,
+     new int[]{0xFFFF765F,0xFFB92720,0xFF76130F,0xFF3B0909},
+     new float[]{0f,.20f,.68f,1f},android.graphics.Shader.TileMode.CLAMP));
+   canvas.drawPath(path,paint);paint.setShader(null);
+   // Gold outer shell with a darker lower edge.
+   paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+   paint.setStrokeWidth(dp(3.2f));paint.setColor(0xFF70400F);canvas.drawPath(path,paint);
+   paint.setStrokeWidth(dp(1.8f));paint.setColor(strokeColor);canvas.drawPath(path,paint);
+   // Inset metallic-red bevel and inner shadow line.
+   makeHex(inner,b.left+inset,b.top+inset,b.right-inset,b.bottom-inset,Math.max(dp(2),cut-inset*.55f));
+   paint.setStrokeWidth(dp(1));paint.setColor(0x99FFB18A);canvas.drawPath(inner,paint);
+   // Top-edge specular reflection.
+   paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(dp(1.2f));
+   paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);paint.setColor(0xCCFFE0A0);
+   canvas.drawLine(b.left+cut+dp(5),b.top+dp(2),b.right-cut-dp(5),b.top+dp(2),paint);
+   // Subtle lower bevel makes the face look machined, not printed.
+   paint.setStrokeWidth(dp(1));paint.setColor(0xAA3B0806);
+   canvas.drawLine(b.left+cut+dp(7),b.bottom-dp(2),b.right-cut-dp(7),b.bottom-dp(2),paint);
+   paint.setStrokeCap(android.graphics.Paint.Cap.BUTT);paint.setStyle(android.graphics.Paint.Style.FILL);
   }
   @Override public void setAlpha(int alpha){}
   @Override public void setColorFilter(android.graphics.ColorFilter colorFilter){}
@@ -353,21 +367,21 @@ public class MainActivity extends Activity {
    canvas.translate(cx,cy);
    paint.setStyle(android.graphics.Paint.Style.STROKE);
    paint.setStrokeWidth(dp(2));
-   paint.setColor(0x885A2115);
+   paint.setColor(0x886A9AAE);
    canvas.drawCircle(0,0,radius*1.42f,paint);
    paint.setStrokeWidth(dp(1));
-   paint.setColor(0xFF8C4828);
+   paint.setColor(0xFF65B7D2);
    canvas.drawCircle(0,0,radius*1.22f,paint);
    paint.setStrokeWidth(dp(3));
-   paint.setColor(0xFFFF542E);
+   paint.setColor(0xFF4DDCFF);
    arc.set(-radius,-radius,radius,radius);
    float spin=(SystemClock.uptimeMillis()-started)/18f;
    canvas.drawArc(arc,spin%360,238,false,paint);
-   paint.setColor(0xFFFFC45A);
+   paint.setColor(0xFFB9F4FF);
    arc.set(-radius*1.13f,-radius*1.13f,radius*1.13f,radius*1.13f);
    canvas.drawArc(arc,-spin*1.25f,105,false,paint);
    paint.setStrokeWidth(dp(1));
-   paint.setColor(0xFFB66A24);
+   paint.setColor(0xFF6ABFD8);
    for(int i=0;i<36;i++){
     double angle=Math.PI*2*i/36;
     float x1=(float)Math.cos(angle)*radius*1.27f;
@@ -377,21 +391,21 @@ public class MainActivity extends Activity {
     canvas.drawLine(x1,y1,x2,y2,paint);
    }
    paint.setStyle(android.graphics.Paint.Style.FILL);
-   paint.setColor(0xFF30120D);
+   paint.setColor(0xFF102C3A);
    canvas.drawCircle(0,0,radius*.76f,paint);
    paint.setStyle(android.graphics.Paint.Style.STROKE);
    paint.setStrokeWidth(dp(2));
-   paint.setColor(0xFFFFA52A);
+   paint.setColor(0xFF7CEBFF);
    canvas.drawCircle(0,0,radius*.66f,paint);
    paint.setStyle(android.graphics.Paint.Style.FILL);
-   paint.setColor(0xFFFF3B22);
+   paint.setColor(0xFF39CFFF);
    canvas.drawCircle(0,0,radius*.33f,paint);
-   paint.setColor(0xFFFFF0C2);
+   paint.setColor(0xFFE8FCFF);
    canvas.drawCircle(0,0,radius*.14f,paint);
    paint.setTextAlign(android.graphics.Paint.Align.CENTER);
    paint.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));
    paint.setTextSize(sp(10));
-   paint.setColor(0xFFFFC56B);
+   paint.setColor(0xFFB9F4FF);
    canvas.drawText("J.A.R.V.I.S",0,radius*1.72f,paint);
    canvas.restore();
    postInvalidateDelayed(60);
