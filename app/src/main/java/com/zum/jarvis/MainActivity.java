@@ -57,6 +57,7 @@ public class MainActivity extends Activity {
   LinearLayout controls=new LinearLayout(this);controls.setOrientation(0);root.addView(controls,new LinearLayout.LayoutParams(-1,52));
   addBottomControl(controls,"EXECUTE",()->run(input.getText().toString()),true);
   addBottomControl(controls,"◉  VOICE",this::listen,false);
+  addBottomControl(controls,"OPTIONS",()->showOptionsDialog(),false);
   addBottomControl(controls,"LOG",()->showHistoryDialog(),false);
   setContentView(root);refreshHexHud();hudHandler.post(hudRefresh);
   root.setAlpha(0f);root.setTranslationY(12f);root.animate().alpha(1f).translationY(0f).setDuration(500).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
@@ -66,6 +67,16 @@ public class MainActivity extends Activity {
   TextView b=label(text,11,primary?0xFFFFE8C5:0xFFE5C69D);b.setGravity(Gravity.CENTER);b.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));b.setLetterSpacing(.08f);
   android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();bg.setColor(primary?0xFF702318:0xFF171116);bg.setCornerRadius(5);bg.setStroke(1,primary?0xFFE8A447:0xFF75442C);b.setBackground(bg);
   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,1);p.setMargins(3,2,3,2);row.addView(b,p);b.setOnClickListener(v->action.run());
+ }
+ private void showOptionsDialog(){
+  String[] names={"Battery","CPU load","Memory","Network"};
+  String[] vals=hexHud==null?new String[]{"--","--","--","--"}:hexHud.liveValues;
+  StringBuilder details=new StringBuilder("SYSTEM TELEMETRY\n");
+  for(int i=0;i<4;i++)details.append(names[i]).append(":  ").append(vals[i]).append("\n");
+  new AlertDialog.Builder(this).setTitle("J.A.R.V.I.S  /  OPTIONS").setMessage(details.toString())
+   .setItems(new String[]{"Battery status","Voice control","Phone accessibility","Command history","App permissions"},(d,which)->{
+    if(which==0)run("battery"); else if(which==1)listen(); else if(which==2)startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); else if(which==3)showHistoryDialog(); else startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));
+   }).setNegativeButton("CLOSE",null).show();
  }
  private void showHistoryDialog(){String h=prefs.getString("history","No commands yet.");new AlertDialog.Builder(this).setTitle("JARVIS COMMAND LOG").setMessage(h).setPositiveButton("CLOSE",null).setNeutralButton("CLEAR",(d,w)->{prefs.edit().remove("history").apply();}).show();}
  private void showHexBoot(){
@@ -92,8 +103,9 @@ public class MainActivity extends Activity {
    centers[i][0]=x;centers[i][1]=y;hit[i].set(x-rx,y-ry,x+rx,y+ry);
    p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xE8171116);polygon(c,x,y,rx,ry,Math.min(13,rx*.22f));
    p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(1.4f);p.setColor(i==4?0xFFFFB94F:0xFF8D4B2D);polygon(c,x,y,rx,ry,Math.min(13,rx*.22f));
-   p.setStyle(android.graphics.Paint.Style.FILL);p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));p.setTextSize(Math.max(8,Math.min(10,rx*.15f)));p.setColor(0xFFD49A59);c.drawText(name,x,y-5,p);
-   p.setTextSize(Math.max(10,Math.min(13,rx*.19f)));p.setColor(0xFFFFE0A6);c.drawText(val,x,y+13,p);
+   // Minimal decorative center marker only; labels are in Options.
+   p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(0x668D4B2D);c.drawCircle(x,y,5,p);
+   p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xFFFFB94F);c.drawCircle(x,y,2,p);
   }
   @Override protected void onDraw(android.graphics.Canvas c){
    super.onDraw(c);float w=getWidth(),h=getHeight();cx=w/2;cy=h/2;float s=Math.min(w/390f,h/440f);scale=Math.max(.72f,Math.min(1.08f,s));
@@ -120,7 +132,7 @@ public class MainActivity extends Activity {
    ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo();((ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);long total=mi.totalMem/1048576,used=total-mi.availMem/1048576;v[2]=(used/1024)+"/"+(total/1024)+"G";
    double load=0;try{java.io.BufferedReader r=new java.io.BufferedReader(new java.io.FileReader("/proc/loadavg"));String line=r.readLine();r.close();if(line!=null)load=Double.parseDouble(line.split(" ")[0]);}catch(Exception ignored){}v[1]=Math.min(100,(int)(load/Math.max(1,Runtime.getRuntime().availableProcessors())*100))+"%";
    android.net.ConnectivityManager cm=(android.net.ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);android.net.Network n=cm.getActiveNetwork();android.net.NetworkCapabilities nc=n==null?null:cm.getNetworkCapabilities(n);v[3]=nc==null?"OFFLINE":nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)?"WI-FI":nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)?"MOBILE":"ONLINE";
-   }catch(Exception ignored){}return v;
+   }catch(Exception ignored){}liveValues=v;
   }
   @Override public boolean onTouchEvent(android.view.MotionEvent e){
    if(e.getAction()==MotionEvent.ACTION_UP){float lx=(e.getX()-cx)/scale,ly=(e.getY()-cy)/scale;
