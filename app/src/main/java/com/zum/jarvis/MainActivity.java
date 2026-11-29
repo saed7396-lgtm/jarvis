@@ -41,8 +41,8 @@ public class MainActivity extends Activity {
    openChatFromWakeWord();
    return;
   }
-  getWindow().setStatusBarColor(0xFF100806);
-  getWindow().setNavigationBarColor(0xFF100806);
+  getWindow().setStatusBarColor(0xFF061321);
+  getWindow().setNavigationBarColor(0xFF061321);
   audio=(AudioManager)getSystemService(AUDIO_SERVICE);
   camera=(CameraManager)getSystemService(CAMERA_SERVICE);
   prefs=getSharedPreferences("jarvis_memory",MODE_PRIVATE);
@@ -69,16 +69,16 @@ public class MainActivity extends Activity {
  private int dp(float value){return (int)(value*getResources().getDisplayMetrics().density+0.5f);}
  private float sp(float value){return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,value,getResources().getDisplayMetrics());}
  private void build(){
-  getWindow().setStatusBarColor(0xFF08090D);
-  getWindow().setNavigationBarColor(0xFF08090D);
+  getWindow().setStatusBarColor(0xFF061321);
+  getWindow().setNavigationBarColor(0xFF061321);
   root=new LinearLayout(this);
   root.setOrientation(1);
   root.setGravity(Gravity.CENTER_HORIZONTAL);
   root.setPadding(dp(10),dp(5),dp(10),dp(6));
-  root.setBackgroundColor(0xFF08090D);
+  root.setBackgroundColor(0xFF061321);
   root.setClipChildren(false);
 
-  TextView title=label("J.A.R.V.I.S",25,0xFFFFC45A);
+  TextView title=label("J.A.R.V.I.S",25,0xFF59C7FF);
   title.setGravity(Gravity.CENTER);
   title.setMaxLines(1);
   title.setIncludeFontPadding(false);
@@ -87,7 +87,7 @@ public class MainActivity extends Activity {
   title.setLetterSpacing(.10f);
   root.addView(title,new LinearLayout.LayoutParams(-1,dp(42)));
 
-  TextView sub=label("PERSONAL AI SYSTEM",9,0xFFB77B43);
+  TextView sub=label("PERSONAL AI SYSTEM",9,0xFF76AFCB);
   sub.setGravity(Gravity.CENTER);
   sub.setMaxLines(1);
   sub.setIncludeFontPadding(false);
@@ -95,12 +95,12 @@ public class MainActivity extends Activity {
   root.addView(sub,new LinearLayout.LayoutParams(-1,dp(16)));
 
   HudFrameView statusFrame=new HudFrameView(this);
-  statusFrame.setAccentColor(0xFFFFB84A);
-  statusFrame.setFillColor(0xFF17100C);
+  statusFrame.setAccentColor(0xFF39BFFF);
+  statusFrame.setFillColor(0xFF0A1C2B);
   statusFrame.setScanlines(false);
   statusFrame.setSweep(true);
   statusFrame.setPadding(dp(8),dp(2),dp(8),dp(2));
-  state=label("● SYSTEM ONLINE  /  LOCAL MODE",10,0xFFFFC45A);
+  state=label("● SYSTEM ONLINE  /  LOCAL MODE",10,0xFF59C7FF);
   state.setGravity(Gravity.CENTER);
   state.setMaxLines(1);
   state.setIncludeFontPadding(false);
@@ -113,12 +113,12 @@ public class MainActivity extends Activity {
   root.addView(hexHud,hp);
 
   HudFrameView responseFrame=new HudFrameView(this);
-  responseFrame.setAccentColor(0xFFB87938);
-  responseFrame.setFillColor(0xFF130E0B);
+  responseFrame.setAccentColor(0xFF238BC4);
+  responseFrame.setFillColor(0xFF081827);
   responseFrame.setScanlines(false);
   responseFrame.setSweep(false);
   responseFrame.setPadding(dp(10),dp(5),dp(10),dp(5));
-  answer=label("JARVIS READY. AWAITING YOUR COMMAND.",13,0xFFF1E5D2);
+  answer=label("JARVIS READY. AWAITING YOUR COMMAND.",13,0xFFDDF5FF);
   answer.setGravity(Gravity.CENTER);
   answer.setMaxLines(2);
   answer.setIncludeFontPadding(false);
@@ -127,8 +127,8 @@ public class MainActivity extends Activity {
 
   input=new EditText(this);
   input.setSingleLine(true);
-  input.setTextColor(0xFFFFEBD0);
-  input.setHintTextColor(0xFF9D7958);
+  input.setTextColor(0xFFE5F7FF);
+  input.setHintTextColor(0xFF7DA9C0);
   input.setHint("ENTER COMMAND");
   input.setTextSize(16);
   input.setIncludeFontPadding(false);
@@ -136,9 +136,9 @@ public class MainActivity extends Activity {
   input.setPadding(dp(14),0,dp(14),0);
   input.setImeOptions(EditorInfo.IME_ACTION_SEND);
   android.graphics.drawable.GradientDrawable inputBg=new android.graphics.drawable.GradientDrawable();
-  inputBg.setColor(0xFF171116);
+  inputBg.setColor(0xFF091B2A);
   inputBg.setCornerRadius(dp(6));
-  inputBg.setStroke(dp(1),0xFFB87938);
+  inputBg.setStroke(dp(1),0xFF238BC4);
   input.setBackground(inputBg);
   root.addView(input,new LinearLayout.LayoutParams(-1,dp(50)));
   input.setOnEditorActionListener((v,action,event)->{run(input.getText().toString());return true;});
@@ -163,8 +163,8 @@ public class MainActivity extends Activity {
   NeonButtonView b=new NeonButtonView(this);
   b.setText(text);
   b.setTextSizePx(sp(11));
-  b.setAccentColor(primary?0xFFFFB84A:0xFF9A6337);
-  b.setLabelColor(0xFFFFE6C4);
+  b.setAccentColor(primary?0xFF39BFFF:0xFF176F9F);
+  b.setLabelColor(0xFFDDF5FF);
   b.setContentDescription(text);
   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,1f);
   p.setMargins(dp(3),dp(3),dp(3),dp(3));
@@ -198,7 +198,7 @@ public class MainActivity extends Activity {
  }
  private void showHistoryDialog(){String h=prefs.getString("history","No commands yet.");new AlertDialog.Builder(this).setTitle("JARVIS COMMAND LOG").setMessage(h).setPositiveButton("CLOSE",null).setNeutralButton("CLEAR",(d,w)->{prefs.edit().remove("history").apply();}).show();}
  private void showHexBoot(){
-  TextView boot=label("STARK INDUSTRIES  /  SYSTEM ONLINE",12,0xFFFFC45A);boot.setGravity(Gravity.CENTER);boot.setBackgroundColor(0xFF08090D);root.addView(boot,0,new LinearLayout.LayoutParams(-1,0));
+  TextView boot=label("STARK INDUSTRIES  /  SYSTEM ONLINE",12,0xFF59C7FF);boot.setGravity(Gravity.CENTER);boot.setBackgroundColor(0xFF061321);root.addView(boot,0,new LinearLayout.LayoutParams(-1,0));
   boot.setAlpha(0f);boot.animate().alpha(1f).setDuration(280).withEndAction(()->boot.animate().alpha(0f).setStartDelay(420).setDuration(350).withEndAction(()->root.removeView(boot)).start()).start();
  }
  private final Handler hudHandler=new Handler(Looper.getMainLooper());
@@ -217,7 +217,7 @@ public class MainActivity extends Activity {
    super(c);
    setClipChildren(false);
    setClipToPadding(false);
-   setBackgroundColor(0xFF08090D);
+   setBackgroundColor(0xFF061321);
    for(int i=0;i<6;i++){
     final int index=i;
     tiles[i]=new HexTile(c,names[i],liveValues[i],i==4);
@@ -311,7 +311,7 @@ public class MainActivity extends Activity {
   HexTile(Context c,String title,String initial,boolean highlight){
    super(c);
    setLayerType(View.LAYER_TYPE_SOFTWARE,null);
-   setBackground(new HexagonDrawable(highlight?0xFFFFD978:0xFFFFC45A,0xFF8E1712));
+   setBackground(new HexagonDrawable(highlight?0xFFB4EAFF:0xFF59C7FF,0xFF0B4B70));
    setPadding(dp(10),dp(8),dp(10),dp(8));
    setClickable(true);
    setFocusable(true);
@@ -320,7 +320,7 @@ public class MainActivity extends Activity {
    content.setGravity(Gravity.CENTER);
    heading=new TextView(c);
    heading.setText(title);
-   heading.setTextColor(0xFFD29A62);
+   heading.setTextColor(0xFF72BDE5);
    heading.setTextSize(10);
    heading.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));
    heading.setGravity(Gravity.CENTER);
@@ -328,7 +328,7 @@ public class MainActivity extends Activity {
    heading.setIncludeFontPadding(false);
    value=new TextView(c);
    value.setText(initial);
-   value.setTextColor(0xFFFFE5B7);
+   value.setTextColor(0xFFDDF5FF);
    value.setTextSize(15);
    value.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));
    value.setGravity(Gravity.CENTER);
@@ -360,7 +360,7 @@ public class MainActivity extends Activity {
    makeHex(path,b.left,b.top,b.right,b.bottom,cut);
    // Deep cast shadow gives each module physical lift from the dark HUD.
    paint.setShader(null);paint.setStyle(android.graphics.Paint.Style.FILL);
-   paint.setColor(0xFF08090D);paint.setShadowLayer(dp(7),0,dp(4),0xCC000000);
+   paint.setColor(0xFF061321);paint.setShadowLayer(dp(7),0,dp(4),0xCC000000);
    canvas.drawPath(path,paint);paint.clearShadowLayer();
    // Brushed red metal: dark edges, warm red center, narrow reflected highlight.
    paint.setShader(new android.graphics.LinearGradient(0,b.top,0,b.bottom,
@@ -448,7 +448,7 @@ public class MainActivity extends Activity {
  private TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.NORMAL));t.setIncludeFontPadding(true);t.setMaxLines(2);t.setEllipsize(android.text.TextUtils.TruncateAt.END);return t;}
  private void say(String s){answer.setText(s);state.setText("● JARVIS RESPONSE");if(tts!=null)tts.speak(s,TextToSpeech.QUEUE_FLUSH,null,"jarvis");}
  private void saveHistory(String command){String old=prefs.getString("history","");String next=command+(old.isEmpty()?"":"\n"+old);String[] lines=next.split("\n");StringBuilder b=new StringBuilder();for(int i=0;i<Math.min(5,lines.length);i++){if(i>0)b.append("\n");b.append(lines[i]);}prefs.edit().putString("history",b.toString()).apply();refreshHistory();}
- private void refreshHistory(){if(historyBox==null)return;historyBox.removeAllViews();String h=prefs.getString("history","");if(h.isEmpty())h="No commands yet.";TextView t=label(h,12,0xFFFFDDAA);t.setPadding(5,6,5,6);historyBox.addView(t);}
+ private void refreshHistory(){if(historyBox==null)return;historyBox.removeAllViews();String h=prefs.getString("history","");if(h.isEmpty())h="No commands yet.";TextView t=label(h,12,0xFFBDEBFF);t.setPadding(5,6,5,6);historyBox.addView(t);}
  private void listen(){if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},AUDIO);return;}Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);i.putExtra(RecognizerIntent.EXTRA_PROMPT,"JARVIS is listening");try{startActivityForResult(i,SPEECH);}catch(Exception e){say("Speech recognition is not available on this device.");}}
  @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==SPEECH&&c==RESULT_OK&&d!=null){ArrayList<String>a=d.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);if(a!=null&&!a.isEmpty())run(a.get(0));}}
  @Override public void onRequestPermissionsResult(int r,String[]p,int[]g){super.onRequestPermissionsResult(r,p,g);if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED){if(r==AUDIO)listen();if(r==WAKEWORD_AUDIO)startWakeWord();if(r==CAMERA_PERMISSION)setFlash(pendingTorchState);}}
