@@ -196,11 +196,6 @@ public class MainActivity extends Activity {
   stopService(new Intent(this,WakeWordService.class));
   say("Wake-word detection stopped.");
  }
- @Override protected void onNewIntent(Intent intent){
-  super.onNewIntent(intent);
-  setIntent(intent);
-  if(intent!=null && "com.zum.jarvis.WAKE_WORD".equals(intent.getAction())) listen();
- }
  private void showHistoryDialog(){String h=prefs.getString("history","No commands yet.");new AlertDialog.Builder(this).setTitle("JARVIS COMMAND LOG").setMessage(h).setPositiveButton("CLOSE",null).setNeutralButton("CLEAR",(d,w)->{prefs.edit().remove("history").apply();}).show();}
  private void showHexBoot(){
   TextView boot=label("STARK INDUSTRIES  /  SYSTEM ONLINE",12,0xFFFFC45A);boot.setGravity(Gravity.CENTER);boot.setBackgroundColor(0xFF08090D);root.addView(boot,0,new LinearLayout.LayoutParams(-1,0));
