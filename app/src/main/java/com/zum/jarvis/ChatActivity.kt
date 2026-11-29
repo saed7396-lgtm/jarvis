@@ -1,6 +1,9 @@
 package com.zum.jarvis
 
 import android.Manifest
+import android.content.Intent
+import android.graphics.Bitmap
+import android.provider.MediaStore
 import android.app.Activity
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -17,6 +20,9 @@ import android.view.inputmethod.EditorInfo
 import android.widget.*
 import android.text.InputType
 import com.google.ai.edge.litertlm.Backend
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
@@ -41,6 +47,7 @@ import java.util.concurrent.Executors
 class ChatActivity : Activity(), TextToSpeech.OnInitListener {
     companion object {
         private const val REQUEST_MIC = 701
+        private const val REQUEST_VISION_CAMERA = 702
         private const val SAMPLE_RATE = 16000
         private const val ASR_DIR = "sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27"
     }
@@ -61,6 +68,8 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
     private var asrRecognizer: OfflineRecognizer? = null
     private var tts: TextToSpeech? = null
     private var localTtsReady = false
+    private var speechPulse: android.animation.ValueAnimator? = null
+    private val visionRecognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
     @Volatile private var recording = false
     private var audioRecord: AudioRecord? = null
     private var recordingThread: Thread? = null
@@ -294,7 +303,14 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(0, 0, 0, 0)
             background = roundedBackground(Color.rgb(18, 55, 86), 22)
             contentDescription = "Talk to JARVIS"
-            setOnClickListener { toggleRecording() }
+            setOnClickListener {
+                if (tts?.isSpeaking == true) {
+                    tts?.stop()
+                    stopSpeechPulse()
+                    status.text = "● SPEECH INTERRUPTED"
+                }
+                toggleRecording()
+            }
         }
         composer.addView(micButton, LinearLayout.LayoutParams(dp(44), dp(44)).apply {
             setMargins(dp(4), 0, dp(4), 0)
@@ -368,6 +384,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
         }
         drawerPanel.addView(recentScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         drawerPanel.addView(drawerAction("＋   New chat") { startNewChat() })
+        drawerPanel.addView(drawerAction("Camera vision  ·  read text") { closeDrawer(); openVisionCamera() })
         drawerPanel.addView(drawerAction("Language & voice  ·  " + selectedLanguage()) { showLanguageDialog() })
         drawerPanel.addView(drawerAction("Clear current chat") { clearCurrentChat() })
         drawerPanel.addView(drawerAction("About JARVIS") {
@@ -784,8 +801,76 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun openVisionCamera() {
+        try {
+            val capture = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+            if (capture.resolveActivity(packageManager) == null) {
+                addBubble("JARVIS", "No camera app is available on this phone.", false)
+                return
+            }
+            startActivityForResult(capture, REQUEST_VISION_CAMERA)
+        } catch (e: Exception) {
+            addBubble("JARVIS", "I couldn't open the camera: ${e.message ?: "camera unavailable"}", false)
+        }
+    }
+
+    @Deprecated("Camera capture result")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_VISION_CAMERA) return
+        if (resultCode != Activity.RESULT_OK) {
+            addBubble("JARVIS", "Camera capture cancelled.", false)
+            return
+        }
+        val bitmap = data?.extras?.get("data") as? Bitmap
+        if (bitmap == null) {
+            addBubble("JARVIS", "The camera returned no image. Try again.", false)
+            return
+        }
+        status.text = "● ANALYZING IMAGE ON DEVICE…"
+        visionRecognizer.process(InputImage.fromBitmap(bitmap, 0))
+            .addOnSuccessListener { result ->
+                val recognized = result.text.trim()
+                if (recognized.isEmpty()) {
+                    addBubble("JARVIS", "I captured the image, but couldn't find readable text. This vision mode currently reads text; it doesn't identify objects yet.", false)
+                    status.text = "● OFFLINE AI READY"
+                } else {
+                    addBubble("JARVIS VISION", recognized, false)
+                    prompt.setText("Read and explain the text in this camera image:\\n$recognized")
+                    prompt.setSelection(prompt.text.length)
+                    status.text = "● IMAGE TEXT EXTRACTED — READY TO ASK"
+                }
+                bitmap.recycle()
+            }
+            .addOnFailureListener { error ->
+                addBubble("JARVIS", "On-device image text recognition failed: ${error.message ?: "unknown error"}", false)
+                status.text = "● OFFLINE AI READY"
+                bitmap.recycle()
+            }
+    }
+
+    private fun startSpeechPulse() {
+        speechPulse?.cancel()
+        speechPulse = android.animation.ValueAnimator.ofFloat(0.48f, 1f).apply {
+            duration = 620L
+            repeatMode = android.animation.ValueAnimator.REVERSE
+            repeatCount = android.animation.ValueAnimator.INFINITE
+            addUpdateListener { micButton.alpha = it.animatedValue as Float }
+            start()
+        }
+    }
+
+    private fun stopSpeechPulse() {
+        speechPulse?.cancel()
+        speechPulse = null
+        if (::micButton.isInitialized) micButton.alpha = 1f
+    }
+
     private fun speak(text: String) {
-        if (localTtsReady) tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis-${System.currentTimeMillis()}")
+        if (localTtsReady) {
+            startSpeechPulse()
+            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis-${System.currentTimeMillis()}")
+        }
     }
 
     private fun showModelRequired() {
@@ -1076,6 +1161,8 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
         runCatching { audioRecord?.release() }
         audioRecord = null
         tts?.stop()
+        stopSpeechPulse()
+        runCatching { visionRecognizer.close() }
         tts?.shutdown()
         worker.execute {
             try { asrRecognizer?.release() } catch (_: Exception) {}
