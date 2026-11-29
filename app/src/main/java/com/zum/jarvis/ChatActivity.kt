@@ -147,6 +147,10 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
         titleColumn.addView(title)
         titleColumn.addView(subtitle)
         toolbar.addView(titleColumn, LinearLayout.LayoutParams(0, -2, 1f))
+        val mascot = MiniHeroMascot(this)
+        toolbar.addView(mascot, LinearLayout.LayoutParams(dp(42), dp(52)).apply {
+            setMargins(0, 0, dp(8), 0)
+        })
         val newChat = TextView(this).apply {
             text = "+"
             textSize = 29f
