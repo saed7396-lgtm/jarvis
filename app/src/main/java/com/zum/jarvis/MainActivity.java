@@ -43,19 +43,32 @@ public class MainActivity extends Activity {
   build();
  }
 
+ private TextView batteryMetric,cpuMetric,memoryMetric,networkMetric;
+ private final Handler hudHandler=new Handler(Looper.getMainLooper());
+ private final Runnable hudRefresh=new Runnable(){public void run(){refreshHud();hudHandler.postDelayed(this,1500);}};
  private void build(){
+  getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);
-  root=new LinearLayout(this);root.setOrientation(1);root.setPadding(18,16,18,28);root.setBackgroundColor(0xFF090604);scroll.addView(root);
-  TextView title=label("J.A.R.V.I.S",28,0xFFFFD36A);title.setGravity(Gravity.CENTER);root.addView(title,new LinearLayout.LayoutParams(-1,52));
-  TextView sub=label("STARK INDUSTRIES  //  PERSONAL ASSISTANT",10,0xFFC78B43);sub.setGravity(Gravity.CENTER);root.addView(sub);
-  ReactorView orb=new ReactorView(this);root.addView(orb,new LinearLayout.LayoutParams(-1,196));
-  state=label("● SYSTEM ONLINE   //   LOCAL MODE",11,0xFFFFC247);state.setGravity(Gravity.CENTER);root.addView(state);
-  answer=label("Good day. JARVIS is ready. How may I assist?",16,0xFFFFE8C2);answer.setGravity(Gravity.CENTER);answer.setPadding(12,14,12,14);answer.setMinHeight(64);answer.setIncludeFontPadding(true);root.addView(answer,new LinearLayout.LayoutParams(-1,-2));
-  input=new EditText(this);input.setSingleLine(true);input.setTextColor(0xFFFFFFFF);input.setHintTextColor(0xFFB58B62);input.setHint("Ask JARVIS or enter a command");input.setImeOptions(EditorInfo.IME_ACTION_SEND);input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF36CFFF));root.addView(input,new LinearLayout.LayoutParams(-1,54));
+  root=new LinearLayout(this);root.setOrientation(1);root.setPadding(14,12,14,24);root.setBackgroundColor(0xFF090604);scroll.addView(root);
+  TextView title=label("J.A.R.V.I.S",25,0xFFFFC247);title.setGravity(Gravity.CENTER);title.setLetterSpacing(.18f);root.addView(title,new LinearLayout.LayoutParams(-1,42));
+  TextView sub=label("STARK INDUSTRIES  //  MARK VII SYSTEMS",10,0xFFFF8A32);sub.setGravity(Gravity.CENTER);root.addView(sub);
+  TextView status=label("● REACTOR ONLINE     //     SYSTEM DIAGNOSTICS",10,0xFFFFB52E);status.setGravity(Gravity.CENTER);status.setPadding(0,8,0,0);root.addView(status);
+  ReactorView orb=new ReactorView(this);root.addView(orb,new LinearLayout.LayoutParams(-1,300));
+  TextView reactorCaption=label("ARC REACTOR  •  CORE TEMPERATURE STABLE",10,0xFFFFC247);reactorCaption.setGravity(Gravity.CENTER);root.addView(reactorCaption);
+  TextView live=label("LIVE SYSTEM TELEMETRY",11,0xFFFF8A32);live.setPadding(2,16,2,8);root.addView(live);
+  LinearLayout row1=new LinearLayout(this);row1.setOrientation(0);root.addView(row1);
+  batteryMetric=metric(row1,"BATTERY","--%");
+  cpuMetric=metric(row1,"CPU LOAD","--%");
+  LinearLayout row2=new LinearLayout(this);row2.setOrientation(0);root.addView(row2);
+  memoryMetric=metric(row2,"RAM USED","--");
+  networkMetric=metric(row2,"NETWORK","CHECKING");
+  state=label("● ALL SYSTEMS NOMINAL  //  LOCAL MODE",11,0xFFFFC247);state.setGravity(Gravity.CENTER);state.setPadding(0,12,0,8);root.addView(state);
+  answer=label("Good day. JARVIS is ready. How may I assist?",16,0xFFFFE8C2);answer.setGravity(Gravity.CENTER);answer.setPadding(12,14,12,14);answer.setMinHeight(64);root.addView(answer,new LinearLayout.LayoutParams(-1,-2));
+  input=new EditText(this);input.setSingleLine(true);input.setTextColor(0xFFFFFFFF);input.setHintTextColor(0xFFB58B62);input.setHint("Ask JARVIS or enter a command");input.setImeOptions(EditorInfo.IME_ACTION_SEND);input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFFF8A32));root.addView(input,new LinearLayout.LayoutParams(-1,54));
   input.setOnEditorActionListener((v,action,event)->{String q=input.getText().toString();run(q);return true;});
-  addButton("EXECUTE",()->run(input.getText().toString()),true);
+  addButton("EXECUTE COMMAND",()->run(input.getText().toString()),true);
   addButton("🎙  TALK TO JARVIS",this::listen,false);
-  TextView quick=label("QUICK COMMANDS",12,0xFFFFB52E);quick.setPadding(2,18,2,5);root.addView(quick);
+  TextView quick=label("TACTICAL COMMANDS",12,0xFFFFB52E);quick.setPadding(2,18,2,5);root.addView(quick);
   addButton("BATTERY STATUS",()->run("battery"),false);
   addButton("WHAT TIME IS IT?",()->run("time"),false);
   addButton("OPEN YOUTUBE",()->run("open YouTube"),false);
@@ -63,12 +76,29 @@ public class MainActivity extends Activity {
   addButton("READ SCREEN",()->run("read screen"),false);
   addButton("PHONE CONTROL & ACCESSIBILITY",()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)),false);
   addButton("APP PERMISSIONS",()->startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))),false);
-  TextView h=label("RECENT COMMANDS",12,0xFFFFB52E);h.setPadding(2,18,2,5);root.addView(h);
+  TextView h=label("COMMAND LOG",12,0xFFFFB52E);h.setPadding(2,18,2,5);root.addView(h);
   historyBox=new LinearLayout(this);historyBox.setOrientation(1);root.addView(historyBox);refreshHistory();
   addButton("CLEAR COMMAND HISTORY",()->{prefs.edit().remove("history").apply();refreshHistory();say("Command history cleared.");},false);
   addButton("CLEAR JARVIS MEMORY",()->{prefs.edit().remove("memory").apply();say("Your saved memory has been cleared.");},false);
-  TextView note=label("JARVIS runs locally for commands and saved notes. Internet-based AI chat and always-listening wake-word detection are not included in this build.",11,0xFFB58B62);note.setPadding(4,18,4,0);root.addView(note);
-  setContentView(scroll);
+  TextView note=label("LOCAL COMMAND ENGINE  //  AI CHAT AND ALWAYS-ON WAKE WORD NOT YET CONNECTED",10,0xFFB58B62);note.setPadding(4,18,4,0);root.addView(note);
+  setContentView(scroll);refreshHud();hudHandler.post(hudRefresh);
+ }
+ private TextView metric(LinearLayout row,String caption,String initial){
+  LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setGravity(Gravity.CENTER);card.setPadding(8,12,8,12);
+  android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();bg.setColor(0xFF1B0C08);bg.setCornerRadius(8);bg.setStroke(1,0xFF9C4A20);card.setBackground(bg);
+  LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,86,1);cp.setMargins(4,3,4,3);row.addView(card,cp);
+  TextView value=label(initial,20,0xFFFFC247);value.setGravity(Gravity.CENTER);card.addView(value,new LinearLayout.LayoutParams(-1,42));
+  TextView cap=label(caption,9,0xFFFF8A32);cap.setGravity(Gravity.CENTER);card.addView(cap);
+  return value;
+ }
+ private void refreshHud(){
+  try{
+   Intent b=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+   if(b!=null){int level=b.getIntExtra("level",-1),scale=b.getIntExtra("scale",100);int pct=level*100/Math.max(1,scale);batteryMetric.setText(pct+"%");}
+   ActivityManager am=(ActivityManager)getSystemService(ACTIVITY_SERVICE);ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo();am.getMemoryInfo(mi);long total=mi.totalMem/1024/1024,used=total-mi.availMem/1024/1024;memoryMetric.setText(used/1024+" / "+total/1024+" GB");
+   double load=0;try{java.io.BufferedReader br=new java.io.BufferedReader(new java.io.FileReader("/proc/loadavg"));String line=br.readLine();br.close();if(line!=null)load=Double.parseDouble(line.split(" ")[0]);}catch(Exception ignored){}int cores=Math.max(1,Runtime.getRuntime().availableProcessors());cpuMetric.setText(Math.min(100,(int)(load/cores*100))+"%");
+   android.net.ConnectivityManager cm=(android.net.ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);android.net.Network nw=cm.getActiveNetwork();android.net.NetworkCapabilities nc=nw==null?null:cm.getNetworkCapabilities(nw);String net=nc==null?"OFFLINE":nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)?"WI-FI":nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)?"MOBILE":nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)?"ETHERNET":"ONLINE";networkMetric.setText(net);
+  }catch(Exception ignored){}
  }
  private TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);return t;}
  private class ReactorView extends View {
