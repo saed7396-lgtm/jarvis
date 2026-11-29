@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
   TextView title=label("J.A.R.V.I.S",25,0xFFFFC247);title.setGravity(Gravity.CENTER);title.setLetterSpacing(.18f);root.addView(title,new LinearLayout.LayoutParams(-1,42));
   TextView sub=label("STARK INDUSTRIES  //  MARK VII SYSTEMS",10,0xFFFF8A32);sub.setGravity(Gravity.CENTER);root.addView(sub);
   TextView status=label("● REACTOR ONLINE     //     SYSTEM DIAGNOSTICS",10,0xFFFFB52E);status.setGravity(Gravity.CENTER);status.setPadding(0,8,0,0);root.addView(status);
-  ReactorView orb=new ReactorView(this);root.addView(orb,new LinearLayout.LayoutParams(-1,300));
+  ReactorView orb=new ReactorView(this);root.addView(orb,new LinearLayout.LayoutParams(-1,400));
   TextView reactorCaption=label("ARC REACTOR  •  CORE TEMPERATURE STABLE",10,0xFFFFC247);reactorCaption.setGravity(Gravity.CENTER);root.addView(reactorCaption);
   TextView live=label("LIVE SYSTEM TELEMETRY",11,0xFFFF8A32);live.setPadding(2,16,2,8);root.addView(live);
   LinearLayout row1=new LinearLayout(this);row1.setOrientation(0);root.addView(row1);
@@ -84,11 +84,11 @@ public class MainActivity extends Activity {
   setContentView(scroll);refreshHud();hudHandler.post(hudRefresh);
  }
  private TextView metric(LinearLayout row,String caption,String initial){
-  LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setGravity(Gravity.CENTER);card.setPadding(8,12,8,12);
-  android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();bg.setColor(0xFF1B0C08);bg.setCornerRadius(8);bg.setStroke(1,0xFF9C4A20);card.setBackground(bg);
-  LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,86,1);cp.setMargins(4,3,4,3);row.addView(card,cp);
-  TextView value=label(initial,20,0xFFFFC247);value.setGravity(Gravity.CENTER);card.addView(value,new LinearLayout.LayoutParams(-1,42));
-  TextView cap=label(caption,9,0xFFFF8A32);cap.setGravity(Gravity.CENTER);card.addView(cap);
+  LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setGravity(Gravity.CENTER);card.setPadding(8,8,8,8);card.setMinimumHeight(112);card.setClipChildren(false);card.setClipToPadding(false);
+  android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();bg.setColor(0xFF1B0C08);bg.setCornerRadius(10);bg.setStroke(1,0xFFFF8A32);card.setBackground(bg);
+  LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,112,1);cp.setMargins(4,4,4,4);row.addView(card,cp);
+  TextView value=label(initial,22,0xFFFFD36A);value.setGravity(Gravity.CENTER);value.setIncludeFontPadding(true);value.setSingleLine(true);value.setEllipsize(android.text.TextUtils.TruncateAt.END);value.setMinHeight(48);value.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));card.addView(value,new LinearLayout.LayoutParams(-1,52));
+  TextView cap=label(caption,10,0xFFFFA34A);cap.setGravity(Gravity.CENTER);cap.setIncludeFontPadding(true);cap.setSingleLine(true);cap.setMinHeight(28);cap.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));card.addView(cap,new LinearLayout.LayoutParams(-1,28));
   return value;
  }
  private void refreshHud(){
@@ -106,7 +106,7 @@ public class MainActivity extends Activity {
   private final android.graphics.RectF oval=new android.graphics.RectF();
   ReactorView(Context c){super(c);}
   @Override protected void onDraw(android.graphics.Canvas c){
-   super.onDraw(c);float cx=getWidth()/2f,cy=getHeight()/2f,r=Math.min(getWidth()*.29f,getHeight()*.39f);
+   super.onDraw(c);float cx=getWidth()/2f,cy=getHeight()/2f,r=Math.min(getWidth()*.42f,getHeight()*.42f);
    c.save();c.translate(cx,cy);float spin=(SystemClock.uptimeMillis()%12000)/12000f*360f;
    p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(0xFF5A1B12);c.drawCircle(0,0,r*1.48f,p);
    p.setStrokeWidth(1);p.setColor(0xFF9B3A16);c.drawCircle(0,0,r*1.28f,p);
@@ -118,7 +118,7 @@ public class MainActivity extends Activity {
    p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(0xFFFFA52A);c.drawCircle(0,0,r*.67f,p);
    p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xFFFF3B22);c.drawCircle(0,0,r*.34f,p);
    p.setColor(0xFFFFF0C2);c.drawCircle(0,0,r*.15f,p);
-   p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setTextSize(10);p.setColor(0xFFFFC56B);c.drawText("ARC REACTOR",0,r*1.72f,p);
+   p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setTextSize(11);p.setColor(0xFFFFC56B);c.drawText("ARC REACTOR",0,r*1.55f,p);
    c.restore();postInvalidateDelayed(50);
   }
  }
