@@ -207,14 +207,11 @@ public class MainActivity extends Activity {
    int h=MeasureSpec.getSize(heightMeasureSpec);
    if(w<=0)w=dp(360);
    if(h<=0)h=dp(430);
-   // Size the hex modules from the actual available width, not a fixed pixel canvas.
-   // This keeps the full six-cell cluster large without letting the core cover text.
-   fit=Math.min(1.08f,w/(float)dp(382));
-   // Larger modules; the six tiles form a tight honeycomb around a compact reactor.
-   tileW=Math.round(dp(136)*fit);
-   tileH=Math.round(dp(98)*fit);
-   reactorW=Math.round(tileW*.56f);
-   reactorH=Math.round(tileH*.94f);
+   // Use both available dimensions: the six cells should occupy the HUD, not sit as a tiny center cluster.
+   tileW=Math.round(Math.min(w*.49f,h*.38f));
+   tileH=Math.round(Math.min(tileW*.96f,h*.34f));
+   reactorW=Math.round(tileW*.48f);
+   reactorH=Math.round(tileH*.52f);
    int tileWSpec=MeasureSpec.makeMeasureSpec(tileW,MeasureSpec.EXACTLY);
    int tileHSpec=MeasureSpec.makeMeasureSpec(tileH,MeasureSpec.EXACTLY);
    for(HexTile tile:tiles)tile.measure(tileWSpec,tileHSpec);
@@ -225,19 +222,16 @@ public class MainActivity extends Activity {
   @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
    int w=r-l,h=b-t;
    float cx=w/2f,cy=h/2f;
-   float xSide=tileW*.78f;
-   float xTop=tileW*.39f;
-   float yTop=tileH*.5f;
-   // Keep the cluster centered and within the available canvas on compact screens.
-   float maxX=Math.max(tileW/2f,w/2f-tileW/2f);
-   xSide=Math.min(xSide,maxX-tileW/2f);
-   yTop=Math.min(yTop,Math.max(0f,h/2f-tileH/2f));
-   place(0,cx-xTop,cy-yTop);
-   place(1,cx+xTop,cy-yTop);
-   place(2,cx-xSide,cy);
-   place(3,cx+xSide,cy);
-   place(4,cx-xTop,cy+yTop);
-   place(5,cx+xTop,cy+yTop);
+   float xSide=tileW*.48f;
+   float ySide=tileH*.34f;
+   float yTop=tileH*.68f;
+   // Six large cells form a ring around the arc reactor, matching the hand-marked layout.
+   place(0,cx,cy-yTop);
+   place(1,cx+xSide,cy-ySide);
+   place(2,cx+xSide,cy+ySide);
+   place(3,cx,cy+yTop);
+   place(4,cx-xSide,cy+ySide);
+   place(5,cx-xSide,cy-ySide);
    reactor.layout(Math.round(cx-reactorW/2f),Math.round(cy-reactorH/2f),Math.round(cx+reactorW/2f),Math.round(cy+reactorH/2f));
    // Reactor stays behind every tappable hexagon; the spacing above prevents overlap.
    bringChildToFront(reactor);
