@@ -95,7 +95,7 @@ public class MainActivity extends Activity {
   LinearLayout intro=new LinearLayout(this);intro.setOrientation(1);intro.setGravity(Gravity.CENTER);intro.setBackgroundColor(0xFF08090D);
   TextView mark=label("STARK INDUSTRIES",18,0xFFFFC45A);mark.setGravity(Gravity.CENTER);mark.setLetterSpacing(.22f);mark.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));intro.addView(mark);
   TextView boot=label("J.A.R.V.I.S  /  INITIALIZING",10,0xFFB77B43);boot.setGravity(Gravity.CENTER);boot.setLetterSpacing(.16f);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=12;intro.addView(boot,bp);
-  View line=new View(this);line.setBackgroundColor(0xFFFF8A32);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,2);lp.topMargin=18;intro.addView(line,lp);
+  View line=new View(this);line.setBackgroundColor(0xFFFF8A32);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(180,2);lp.topMargin=18;intro.addView(line,lp);line.setScaleX(0f);
   stage.addView(intro,new FrameLayout.LayoutParams(-1,-1));
   line.animate().scaleX(1f).setDuration(900).start();
   intro.animate().alpha(0f).setStartDelay(1250).setDuration(450).withEndAction(()->stage.removeView(intro)).start();
@@ -122,7 +122,7 @@ public class MainActivity extends Activity {
    android.net.ConnectivityManager cm=(android.net.ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);android.net.Network nw=cm.getActiveNetwork();android.net.NetworkCapabilities nc=nw==null?null:cm.getNetworkCapabilities(nw);String net=nc==null?"OFFLINE":nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)?"WI-FI":nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)?"MOBILE":nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)?"ETHERNET":"ONLINE";networkMetric.setText(net);
   }catch(Exception ignored){}
  }
- private TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);return t;}
+ private TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.NORMAL));t.setIncludeFontPadding(true);return t;}
  private class ReactorView extends View {
   private final android.graphics.Paint p=new android.graphics.Paint(3);
   private final android.graphics.RectF oval=new android.graphics.RectF();
