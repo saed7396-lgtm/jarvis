@@ -15,9 +15,12 @@ public final class JarvisAutomation {
  private JarvisAutomation(){}
  private static JSONArray all(Context c){try{return new JSONArray(c.getSharedPreferences(PREFS,0).getString("items","[]"));}catch(Exception e){return new JSONArray();}}
  private static void save(Context c,JSONArray a){c.getSharedPreferences(PREFS,0).edit().putString("items",a.toString()).apply();}
+ private static JSONObject item(String id,String title,long when,boolean daily){
+  JSONObject o=new JSONObject();try{o.put("id",id);o.put("title",title);o.put("when",when);o.put("daily",daily);}catch(org.json.JSONException ignored){}return o;
+ }
  private static void put(Context c,String id,String title,long when,boolean daily){
   JSONArray a=all(c),next=new JSONArray();for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null&&!id.equals(o.optString("id")))next.put(o);}
-  next.put(new JSONObject().put("id",id).put("title",title).put("when",when).put("daily",daily));save(c,next);schedule(c,id,title,when,daily);
+  next.put(item(id,title,when,daily));save(c,next);schedule(c,id,title,when,daily);
  }
  public static String remindIn(Context c,String title,long delayMs){
   if(title==null||title.trim().isEmpty()||delayMs<1000)return null;String id=UUID.randomUUID().toString();
