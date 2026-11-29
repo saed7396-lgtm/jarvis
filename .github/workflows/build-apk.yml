@@ -27,6 +27,24 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Fetch Sherpa-ONNX Android runtime
+        run: |
+          mkdir -p app/libs app/src/main/assets
+          curl -fL --retry 3 https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar -o app/libs/sherpa-onnx.aar
+
+      - name: Fetch English offline wake-word model
+        run: |
+          curl -fL --retry 3 https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2 -o /tmp/jarvis-kws.tar.bz2
+          tar -xjf /tmp/jarvis-kws.tar.bz2 -C app/src/main/assets
+          MODEL=app/src/main/assets/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01
+          test -f "$MODEL/encoder-epoch-12-avg-2-chunk-16-left-64.onnx"
+          test -f "$MODEL/decoder-epoch-12-avg-2-chunk-16-left-64.onnx"
+          test -f "$MODEL/joiner-epoch-12-avg-2-chunk-16-left-64.onnx"
+          test -f "$MODEL/tokens.txt"
+          test -f "$MODEL/keywords.txt"
+          rm -rf "$MODEL/test_wavs"
+          rm -f "$MODEL"/*.int8.onnx "$MODEL"/README.md "$MODEL"/configuration.json "$MODEL"/keywords_raw.txt
+
       - name: Build APK
         run: gradle --no-daemon assembleDebug
 
