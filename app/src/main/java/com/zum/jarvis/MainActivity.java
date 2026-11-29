@@ -29,6 +29,7 @@ public class MainActivity extends Activity {
  private CameraManager camera;
  private String cameraId;
  private boolean torch=false;
+ private boolean pendingTorchState=false;
  private AudioManager audio;
  private android.content.SharedPreferences prefs;
  private LinearLayout root,historyBox;
@@ -417,13 +418,14 @@ public class MainActivity extends Activity {
  private void refreshHistory(){if(historyBox==null)return;historyBox.removeAllViews();String h=prefs.getString("history","");if(h.isEmpty())h="No commands yet.";TextView t=label(h,12,0xFFFFDDAA);t.setPadding(5,6,5,6);historyBox.addView(t);}
  private void listen(){if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},AUDIO);return;}Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);i.putExtra(RecognizerIntent.EXTRA_PROMPT,"JARVIS is listening");try{startActivityForResult(i,SPEECH);}catch(Exception e){say("Speech recognition is not available on this device.");}}
  @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==SPEECH&&c==RESULT_OK&&d!=null){ArrayList<String>a=d.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);if(a!=null&&!a.isEmpty())run(a.get(0));}}
- @Override public void onRequestPermissionsResult(int r,String[]p,int[]g){super.onRequestPermissionsResult(r,p,g);if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED){if(r==AUDIO)listen();if(r==CAMERA_PERMISSION)flash();}}
+ @Override public void onRequestPermissionsResult(int r,String[]p,int[]g){super.onRequestPermissionsResult(r,p,g);if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED){if(r==AUDIO)listen();if(r==CAMERA_PERMISSION)setFlash(pendingTorchState);}}
  private void run(String raw){
   if(raw==null||raw.trim().isEmpty())return;
   input.setText(raw);String original=raw;raw=JarvisBrain.normalize(raw);String c=raw.toLowerCase(Locale.ROOT).trim();saveHistory(original);
   try{
-   if(c.startsWith("remember that ")||c.startsWith("remember ")){String m=raw.substring(c.startsWith("remember that ")?14:9).trim();if(!m.isEmpty()){prefs.edit().putString("memory",m).apply();say("I will remember: "+m);}else say("Tell me what you want me to remember.");}
-   else if(c.contains("what do you remember")||c.equals("memory")){String m=prefs.getString("memory","");say(m.isEmpty()?"I don't have anything saved yet. Say, remember that, followed by a note.":"You asked me to remember: "+m);}
+   if(c.equals("forget memory")||c.equals("clear memory")||c.equals("forget everything")){prefs.edit().remove("memories").remove("memory").apply();say("Saved notes cleared.");}
+   else if(c.startsWith("remember that ")||c.startsWith("remember ")){String note=raw.substring(c.startsWith("remember that ")?14:9).trim();if(!note.isEmpty()){java.util.Set<String> notes=new java.util.LinkedHashSet<>(prefs.getStringSet("memories",new java.util.HashSet<>()));notes.add(note);prefs.edit().putStringSet("memories",notes).putString("memory",note).apply();say("Saved. I now remember "+notes.size()+" note(s).");}else say("Tell me what you want me to remember.");}
+   else if(c.contains("what do you remember")||c.equals("memory")){java.util.Set<String> notes=prefs.getStringSet("memories",new java.util.HashSet<>());String legacy=prefs.getString("memory","");if(notes.isEmpty()&&!legacy.isEmpty())say("You asked me to remember: "+legacy);else if(notes.isEmpty())say("I don't have any saved notes yet. Say, remember that, followed by a note.");else say("I have saved "+notes.size()+" note(s): "+android.text.TextUtils.join("; ",notes));}
    else if(c.contains("battery")){Intent b=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));if(b!=null){int level=b.getIntExtra("level",-1),scale=b.getIntExtra("scale",100),statusCode=b.getIntExtra("status",-1);int pct=level*100/Math.max(1,scale);boolean charging=statusCode==2||statusCode==5;say("Battery is at "+pct+" percent. "+(charging?"The phone is charging.":"The phone is not charging."));}else say("Battery information is unavailable.");}
    else if(c.equals("cpu")||c.contains("cpu load")){double load=0;try{java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.FileReader("/proc/loadavg"));String line=reader.readLine();reader.close();if(line!=null)load=Double.parseDouble(line.split(" ")[0]);}catch(Exception ignored){}int pct=Math.min(100,(int)(load/Math.max(1,Runtime.getRuntime().availableProcessors())*100));say("Estimated CPU load is "+pct+" percent.");}
    else if(c.equals("memory")||c.contains("ram")){ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo();((ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);long total=mi.totalMem/1048576,used=total-mi.availMem/1048576;say("Memory in use: "+(used/1024)+" gigabytes of "+(total/1024)+" gigabytes.");}
@@ -439,6 +441,8 @@ public class MainActivity extends Activity {
    else if(c.contains("quick settings")){nav(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS);say("Opening quick settings.");}
    else if(c.contains("notification")){nav(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS);say("Opening notifications.");}
    else if(c.contains("lock screen")){nav(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN);say("Locking screen.");}
+   else if(c.equals("flashlight on")){setFlash(true);}
+   else if(c.equals("flashlight off")){setFlash(false);}
    else if(c.contains("flashlight")||c.contains("torch")){flash();}
    else if(c.contains("volume up")){audio.adjustStreamVolume(AudioManager.STREAM_MUSIC,AudioManager.ADJUST_RAISE,AudioManager.FLAG_SHOW_UI);say("Volume increased.");}
    else if(c.contains("volume down")){audio.adjustStreamVolume(AudioManager.STREAM_MUSIC,AudioManager.ADJUST_LOWER,AudioManager.FLAG_SHOW_UI);say("Volume decreased.");}
@@ -472,6 +476,7 @@ public class MainActivity extends Activity {
  private void readScreen(){JarvisAccessibilityService s=JarvisAccessibilityService.instance;if(s==null){say("Enable JARVIS Accessibility first.");startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));}else say(s.readScreen());}
  private void swipeCommand(String c){JarvisAccessibilityService s=JarvisAccessibilityService.instance;if(s==null){say("Enable JARVIS Accessibility first.");startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));return;}android.util.DisplayMetrics m=getResources().getDisplayMetrics();float x=m.widthPixels/2f,y=m.heightPixels/2f;if(c.contains("up"))s.swipe(x,y+m.heightPixels*.25f,x,y-m.heightPixels*.25f);else if(c.contains("down"))s.swipe(x,y-m.heightPixels*.25f,x,y+m.heightPixels*.25f);else if(c.contains("left"))s.swipe(x+m.widthPixels*.3f,y,x-m.widthPixels*.3f,y);else if(c.contains("right"))s.swipe(x-m.widthPixels*.3f,y,x+m.widthPixels*.3f,y);say("Swipe sent.");}
  private void nav(int action){JarvisAccessibilityService s=JarvisAccessibilityService.instance;if(s!=null)s.perform(action);else{say("Enable JARVIS Control in Accessibility settings first.");startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));}}
- private void flash(){if(cameraId==null){say("No flashlight found on this device.");return;}if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.CAMERA},CAMERA_PERMISSION);return;}try{torch=!torch;camera.setTorchMode(cameraId,torch);say(torch?"Flashlight on.":"Flashlight off.");}catch(Exception e){say("Flashlight control failed.");}}
+ private void flash(){setFlash(!torch);}
+ private void setFlash(boolean enabled){if(cameraId==null){say("No flashlight found on this device.");return;}if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){pendingTorchState=enabled;requestPermissions(new String[]{Manifest.permission.CAMERA},CAMERA_PERMISSION);return;}try{torch=enabled;camera.setTorchMode(cameraId,torch);say(torch?"Flashlight on.":"Flashlight off.");}catch(Exception e){say("Flashlight control failed.");}}
  @Override protected void onDestroy(){if(tts!=null){tts.stop();tts.shutdown();}super.onDestroy();}
 }
