@@ -46,6 +46,7 @@ class ChatActivity : Activity() {
         window.navigationBarColor = Color.rgb(8, 9, 13)
         buildUi()
         restoreMessages()
+        prompt.setText(intent.getStringExtra("initial_prompt") ?: "")
         if (modelFile.exists() && verifyModel(modelFile)) loadModel()
         else showModelRequired()
     }
@@ -205,7 +206,7 @@ class ChatActivity : Activity() {
             created.initialize()
             val history = readHistoryForContext()
             val initial = if (history.isEmpty()) {
-                listOf(Message.user("Start the conversation.").also {}, Message.model("JARVIS is ready."))
+                listOf(Message.user("Start a new conversation."), Message.model("JARVIS is ready."))
             } else history
             val chat = created.createConversation(
                 ConversationConfig(
