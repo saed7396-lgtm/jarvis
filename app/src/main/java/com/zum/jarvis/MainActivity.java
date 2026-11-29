@@ -49,12 +49,15 @@ public class MainActivity extends Activity {
   try { for(String id:camera.getCameraIdList()) if(Boolean.TRUE.equals(camera.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE))){cameraId=id;break;} } catch(Exception ignored){}
   tts=new TextToSpeech(this,status->{if(status==TextToSpeech.SUCCESS){int r=tts.setLanguage(Locale.getDefault());if(r==TextToSpeech.LANG_MISSING_DATA||r==TextToSpeech.LANG_NOT_SUPPORTED)tts.setLanguage(Locale.US);}});
   build();
+  String pending=intent.getStringExtra("jarvis_command");
+  if(pending!=null&&!pending.trim().isEmpty())root.post(()->run(pending));
  }
 
  @Override protected void onNewIntent(Intent intent) {
   super.onNewIntent(intent);
   setIntent(intent);
   if (intent!=null && "com.zum.jarvis.WAKE_WORD".equals(intent.getAction())) openChatFromWakeWord();
+  else if(intent!=null&&intent.hasExtra("jarvis_command")){String command=intent.getStringExtra("jarvis_command");if(command!=null)root.post(()->run(command));}
  }
 
  private void openChatFromWakeWord() {
@@ -177,8 +180,8 @@ public class MainActivity extends Activity {
   StringBuilder details=new StringBuilder("SYSTEM TELEMETRY\n");
   for(int i=0;i<4;i++)details.append(names[i]).append(":  ").append(vals[i]).append("\n");
   new AlertDialog.Builder(this).setTitle("J.A.R.V.I.S  /  OPTIONS").setMessage(details.toString())
-   .setItems(new String[]{"Battery status","Voice control","Phone accessibility","Command history","App permissions","Start Hey JARVIS wake word","Stop wake word","Offline AI chat"},(d,which)->{
-    if(which==0)run("battery"); else if(which==1)listen(); else if(which==2)startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); else if(which==3)showHistoryDialog(); else if(which==4)startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))); else if(which==5)startWakeWord(); else if(which==6)stopWakeWord(); else startActivity(new Intent(this, ChatActivity.class));
+   .setItems(new String[]{"Battery status","Voice control","Phone accessibility","Command history","App permissions","Start Hey JARVIS wake word","Stop wake word","Offline AI chat","Long-term memory","Reminders & routines"},(d,which)->{
+    if(which==0)run("battery"); else if(which==1)listen(); else if(which==2)startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); else if(which==3)showHistoryDialog(); else if(which==4)startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))); else if(which==5)startWakeWord(); else if(which==6)stopWakeWord(); else if(which==7)startActivity(new Intent(this, ChatActivity.class)); else if(which==8)showMemoryDialog(); else showAutomationDialog();
    }).setNegativeButton("CLOSE",null).show();
  }
  private void startWakeWord(){
@@ -195,6 +198,31 @@ public class MainActivity extends Activity {
  private void stopWakeWord(){
   stopService(new Intent(this,WakeWordService.class));
   say("Wake-word detection stopped.");
+ }
+
+ private void showMemoryDialog(){
+  java.util.List<String> notes=JarvisMemory.get(this);
+  String body=notes.isEmpty()?"No saved memories yet.":android.text.TextUtils.join("\n\n",notes);
+  new AlertDialog.Builder(this).setTitle("JARVIS / LONG-TERM MEMORY").setMessage(body)
+   .setPositiveButton("ADD NOTE",(d,w)->{EditText e=new EditText(this);e.setHint("Remember that…");new AlertDialog.Builder(this).setTitle("Save a memory").setView(e).setPositiveButton("SAVE",(x,y)->{int n=JarvisMemory.add(this,e.getText().toString());say("Saved. I now have "+n+" memories.");}).setNegativeButton("CANCEL",null).show();})
+   .setNeutralButton("CLEAR ALL",(d,w)->new AlertDialog.Builder(this).setTitle("Clear all saved memories?").setMessage("This does not delete chat history.").setPositiveButton("CLEAR",(x,y)->{JarvisMemory.clear(this);say("All saved memories cleared.");}).setNegativeButton("CANCEL",null).show())
+   .setNegativeButton("CLOSE",null).show();
+ }
+ private void showAutomationDialog(){
+  new AlertDialog.Builder(this).setTitle("JARVIS / AUTOMATIONS").setMessage(JarvisAutomation.list(this))
+   .setPositiveButton("NEW REMINDER",(d,w)->{LinearLayout box=new LinearLayout(this);box.setOrientation(1);EditText titleField=new EditText(this);titleField.setHint("What should I remind you?");EditText minutesField=new EditText(this);minutesField.setHint("In how many minutes?");minutesField.setInputType(2);box.addView(titleField);box.addView(minutesField);new AlertDialog.Builder(this).setTitle("Create reminder").setView(box).setPositiveButton("SCHEDULE",(x,y)->{try{long mins=Long.parseLong(minutesField.getText().toString());if(JarvisAutomation.remindIn(this,titleField.getText().toString(),mins*60000L)!=null)say("Reminder scheduled.");else say("Enter a reminder and a delay.");}catch(Exception ex){say("Enter the delay in minutes.");}}).setNegativeButton("CANCEL",null).show();})
+   .setNeutralButton("CANCEL ALL",(d,w)->new AlertDialog.Builder(this).setTitle("Cancel all reminders?").setPositiveButton("CANCEL ALL",(x,y)->say(JarvisAutomation.cancelAll(this)+" reminder(s) cancelled.")).setNegativeButton("KEEP",null).show())
+   .setNegativeButton("CLOSE",null).show();
+ }
+ private boolean handleAutomationCommand(String raw){
+  String s=raw.trim();
+  if(s.equalsIgnoreCase("list reminders")||s.equalsIgnoreCase("show reminders")||s.equalsIgnoreCase("my reminders")){say(JarvisAutomation.list(this));return true;}
+  if(s.equalsIgnoreCase("cancel reminders")||s.equalsIgnoreCase("cancel all reminders")){say(JarvisAutomation.cancelAll(this)+" reminder(s) cancelled.");return true;}
+  java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)^remind me to (.+) in (\\d+)\\s*(seconds?|minutes?|hours?|days?)$").matcher(s);
+  if(m.matches()){long amount=Long.parseLong(m.group(2));String unit=m.group(3).toLowerCase(Locale.ROOT);long factor=unit.startsWith("second")?1000L:unit.startsWith("minute")?60000L:unit.startsWith("hour")?3600000L:86400000L;String id=JarvisAutomation.remindIn(this,m.group(1),amount*factor);say(id==null?"I couldn't schedule that reminder.":"Reminder scheduled: "+m.group(1)+".");return true;}
+  m=java.util.regex.Pattern.compile("(?i)^every day at (\\d{1,2}):(\\d{2}) remind me to (.+)$").matcher(s);
+  if(m.matches()){int hour=Integer.parseInt(m.group(1)),minute=Integer.parseInt(m.group(2));String id=JarvisAutomation.remindDaily(this,m.group(3),hour,minute);say(id==null?"Use a valid 24-hour time, like 08:30.":"Daily routine scheduled for "+String.format(Locale.getDefault(),"%02d:%02d",hour,minute)+".");return true;}
+  return false;
  }
  private void showHistoryDialog(){String h=prefs.getString("history","No commands yet.");new AlertDialog.Builder(this).setTitle("JARVIS COMMAND LOG").setMessage(h).setPositiveButton("CLOSE",null).setNeutralButton("CLEAR",(d,w)->{prefs.edit().remove("history").apply();}).show();}
  private void showHexBoot(){
@@ -456,9 +484,10 @@ public class MainActivity extends Activity {
   if(raw==null||raw.trim().isEmpty())return;
   input.setText(raw);String original=raw;raw=JarvisBrain.normalize(raw);String c=raw.toLowerCase(Locale.ROOT).trim();saveHistory(original);
   try{
-   if(c.equals("forget memory")||c.equals("clear memory")||c.equals("forget everything")){prefs.edit().remove("memories").remove("memory").apply();say("Saved notes cleared.");}
-   else if(c.startsWith("remember that ")||c.startsWith("remember ")){String note=raw.substring(c.startsWith("remember that ")?14:9).trim();if(!note.isEmpty()){java.util.Set<String> notes=new java.util.LinkedHashSet<>(prefs.getStringSet("memories",new java.util.HashSet<>()));notes.add(note);prefs.edit().putStringSet("memories",notes).putString("memory",note).apply();say("Saved. I now remember "+notes.size()+" note(s).");}else say("Tell me what you want me to remember.");}
-   else if(c.contains("what do you remember")||c.equals("memory")){java.util.Set<String> notes=prefs.getStringSet("memories",new java.util.HashSet<>());String legacy=prefs.getString("memory","");if(notes.isEmpty()&&!legacy.isEmpty())say("You asked me to remember: "+legacy);else if(notes.isEmpty())say("I don't have any saved notes yet. Say, remember that, followed by a note.");else say("I have saved "+notes.size()+" note(s): "+android.text.TextUtils.join("; ",notes));}
+   if(handleAutomationCommand(original)){}
+   else if(c.equals("forget memory")||c.equals("clear memory")||c.equals("forget everything")){JarvisMemory.clear(this);say("Saved notes cleared.");}
+   else if(c.startsWith("remember that ")||c.startsWith("remember ")){String note=raw.substring(c.startsWith("remember that ")?14:9).trim();int count=JarvisMemory.add(this,note);say(note.isEmpty()?"Tell me what you want me to remember.":"Saved. I now remember "+count+" note(s).");}
+   else if(c.contains("what do you remember")||c.equals("memory")){java.util.List<String> notes=JarvisMemory.get(this);say(notes.isEmpty()?"I don't have any saved notes yet. Say, remember that, followed by a note.":"I have saved "+notes.size()+" note(s): "+android.text.TextUtils.join("; ",notes));}
    else if(c.contains("battery")){Intent b=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));if(b!=null){int level=b.getIntExtra("level",-1),scale=b.getIntExtra("scale",100),statusCode=b.getIntExtra("status",-1);int pct=level*100/Math.max(1,scale);boolean charging=statusCode==2||statusCode==5;say("Battery is at "+pct+" percent. "+(charging?"The phone is charging.":"The phone is not charging."));}else say("Battery information is unavailable.");}
    else if(c.equals("cpu")||c.contains("cpu load")){double load=0;try{java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.FileReader("/proc/loadavg"));String line=reader.readLine();reader.close();if(line!=null)load=Double.parseDouble(line.split(" ")[0]);}catch(Exception ignored){}int pct=Math.min(100,(int)(load/Math.max(1,Runtime.getRuntime().availableProcessors())*100));say("Estimated CPU load is "+pct+" percent.");}
    else if(c.equals("memory")||c.contains("ram")){ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo();((ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);long total=mi.totalMem/1048576,used=total-mi.availMem/1048576;say("Memory in use: "+(used/1024)+" gigabytes of "+(total/1024)+" gigabytes.");}
@@ -468,6 +497,9 @@ public class MainActivity extends Activity {
    else if(c.startsWith("click ")){JarvisAccessibilityService s=JarvisAccessibilityService.instance;if(s!=null&&s.clickText(raw.substring(6)))say("Clicked "+raw.substring(6));else say("I could not find that clickable item.");}
    else if(c.startsWith("type ")){JarvisAccessibilityService s=JarvisAccessibilityService.instance;if(s!=null&&s.typeText(raw.substring(5)))say("Text entered.");else say("Tap an input field first and enable Accessibility.");}
    else if(c.contains("read screen")){readScreen();}
+   else if(c.contains("take screenshot")||c.equals("screenshot")){if(Build.VERSION.SDK_INT>=28)nav(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT);else say("Screenshot control needs Android 9 or newer.");}
+   else if(c.equals("open settings")||c.equals("settings")){openIntent(new Intent(Settings.ACTION_SETTINGS),"Settings");}
+   else if(c.contains("do not disturb")){openIntent(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS),"Do Not Disturb access settings");}
    else if(c.equals("home")||c.contains("go home")){nav(AccessibilityService.GLOBAL_ACTION_HOME);say("Going home.");}
    else if(c.equals("back")||c.contains("go back")){nav(AccessibilityService.GLOBAL_ACTION_BACK);say("Going back.");}
    else if(c.contains("recent")){nav(AccessibilityService.GLOBAL_ACTION_RECENTS);say("Opening recent apps.");}
