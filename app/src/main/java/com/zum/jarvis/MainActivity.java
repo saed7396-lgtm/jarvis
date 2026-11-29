@@ -420,7 +420,7 @@ public class MainActivity extends Activity {
  @Override public void onRequestPermissionsResult(int r,String[]p,int[]g){super.onRequestPermissionsResult(r,p,g);if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED){if(r==AUDIO)listen();if(r==CAMERA_PERMISSION)flash();}}
  private void run(String raw){
   if(raw==null||raw.trim().isEmpty())return;
-  String c=raw.toLowerCase(Locale.ROOT).trim();input.setText(raw);saveHistory(raw);
+  input.setText(raw);String original=raw;raw=JarvisBrain.normalize(raw);String c=raw.toLowerCase(Locale.ROOT).trim();saveHistory(original);
   try{
    if(c.startsWith("remember that ")||c.startsWith("remember ")){String m=raw.substring(c.startsWith("remember that ")?14:9).trim();if(!m.isEmpty()){prefs.edit().putString("memory",m).apply();say("I will remember: "+m);}else say("Tell me what you want me to remember.");}
    else if(c.contains("what do you remember")||c.equals("memory")){String m=prefs.getString("memory","");say(m.isEmpty()?"I don't have anything saved yet. Say, remember that, followed by a note.":"You asked me to remember: "+m);}
@@ -459,7 +459,7 @@ public class MainActivity extends Activity {
    else if(c.contains("hello")||c.equals("hi")||c.contains("hi jarvis")){say("Hello. All systems are online. What do you need?");}
    else if(c.contains("thank")){say("You're welcome. Always ready.");}
    else if(c.contains("help")||c.contains("what can you do")){say("I can open installed apps, check battery, tell time and date, save a memory, control volume, brightness and flashlight, open Wi-Fi and Bluetooth settings, prepare calls and texts, set alarms and timers, search the web, navigate the phone, tap, swipe, click, type and read screen text when Accessibility is enabled.");}
-   else{say("I don't know that command yet. Try help to hear what I can do.");}
+   else{String reply=JarvisBrain.offlineReply(original,prefs);say(reply!=null?reply:"I don't understand that yet. Try saying it another way, or say help.");}
   }catch(Exception e){say("I couldn't complete that action. "+e.getMessage());}
  }
  private void openApp(String name){
