@@ -899,6 +899,26 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun routePhoneCommand(text: String): Boolean {
+        val value = text.trim().lowercase(Locale.ROOT)
+        val actions = listOf("open ", "launch ", "start ", "go home", "go back", "take me home",
+            "lock my phone", "lock screen", "show notifications", "open notifications",
+            "open quick settings", "show quick settings", "turn on ", "turn off ", "switch on ",
+            "switch off ", "increase volume", "decrease volume", "turn volume ", "make it louder",
+            "make it quieter", "increase brightness", "lower brightness", "dim the screen",
+            "make screen brighter", "read screen", "take screenshot", "screenshot", "tap ",
+            "swipe ", "click ", "type ", "call ", "text ", "sms ", "set alarm", "set timer",
+            "start timer", "search ", "open settings", "settings", "do not disturb")
+        val automation = value.startsWith("remind me to ") || value.startsWith("every day at ") ||
+            value == "list reminders" || value == "show reminders" || value == "my reminders" ||
+            value == "cancel reminders" || value == "cancel all reminders"
+        if (!automation && actions.none { value.startsWith(it) }) return false
+        startActivity(android.content.Intent(this, MainActivity::class.java)
+            .putExtra("jarvis_command", text)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        return true
+    }
+
     private fun sendMessage() {
         val text = prompt.text.toString().trim()
         if (text.isEmpty()) return
@@ -920,6 +940,10 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
         }
         if (lower == "forget memory" || lower == "clear memory" || lower == "forget everything") {
             JarvisMemory.clear(this); val reply = "All saved memories cleared."
+            addBubble("JARVIS", reply, false); saveMessage("assistant", reply); speak(reply); return
+        }
+        if (routePhoneCommand(text)) {
+            val reply = "Sending that request to Android phone controls. Some actions require Accessibility or Android permissions."
             addBubble("JARVIS", reply, false); saveMessage("assistant", reply); speak(reply); return
         }
         val active = conversation
