@@ -60,6 +60,9 @@ jobs:
           rm -rf "$MODEL/test_wavs"
           rm -f "$MODEL"/LICENSE "$MODEL"/.gitattributes
 
+      - name: Run offline AI unit tests
+        run: gradle --no-daemon testDebugUnitTest
+
       - name: Build APK
         run: gradle --no-daemon assembleDebug
 
