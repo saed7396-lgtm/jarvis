@@ -48,7 +48,7 @@ class WakeWordService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!running) startDetector()
-        return START_NOT_STICKY
+        return START_STICKY
     }
 
     private fun startDetector() {
@@ -165,6 +165,11 @@ class WakeWordService : Service() {
             val channel = NotificationChannel(CHANNEL_ID, "JARVIS wake word", NotificationManager.IMPORTANCE_LOW)
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // Keep the explicitly enabled foreground wake-word service running when the app task is swiped away.
+        super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
