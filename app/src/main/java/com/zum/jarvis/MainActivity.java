@@ -207,11 +207,11 @@ public class MainActivity extends Activity {
    int h=MeasureSpec.getSize(heightMeasureSpec);
    if(w<=0)w=dp(360);
    if(h<=0)h=dp(430);
-   // Use both available dimensions: the six cells should occupy the HUD, not sit as a tiny center cluster.
-   tileW=Math.round(Math.min(w*.49f,h*.38f));
-   tileH=Math.round(Math.min(tileW*.96f,h*.34f));
-   reactorW=Math.round(tileW*.48f);
-   reactorH=Math.round(tileH*.52f);
+   // Regular flat-top hexagons: size the complete six-cell ring to fit the HUD.
+   tileW=Math.round(Math.min(w*.48f,h*.37f));
+   tileH=Math.round(tileW*.8660254f);
+   reactorW=Math.round(tileW*.72f);
+   reactorH=Math.round(tileH*.72f);
    int tileWSpec=MeasureSpec.makeMeasureSpec(tileW,MeasureSpec.EXACTLY);
    int tileHSpec=MeasureSpec.makeMeasureSpec(tileH,MeasureSpec.EXACTLY);
    for(HexTile tile:tiles)tile.measure(tileWSpec,tileHSpec);
@@ -222,10 +222,10 @@ public class MainActivity extends Activity {
   @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
    int w=r-l,h=b-t;
    float cx=w/2f,cy=h/2f;
-   float xSide=tileW*.48f;
-   float ySide=tileH*.34f;
-   float yTop=tileH*.68f;
-   // Six large cells form a ring around the arc reactor, matching the hand-marked layout.
+   float xSide=tileW*.75f;
+   float ySide=tileH*.50f;
+   float yTop=tileH;
+   // Exact edge-sharing honeycomb ring: adjacent hexagons meet without overlapping.
    place(0,cx,cy-yTop);
    place(1,cx+xSide,cy-ySide);
    place(2,cx+xSide,cy+ySide);
