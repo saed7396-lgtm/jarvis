@@ -33,8 +33,8 @@ public class MainActivity extends Activity {
 
  @Override public void onCreate(Bundle b) {
   super.onCreate(b);
-  getWindow().setStatusBarColor(0xFF050B14);
-  getWindow().setNavigationBarColor(0xFF050B14);
+  getWindow().setStatusBarColor(0xFF100806);
+  getWindow().setNavigationBarColor(0xFF100806);
   audio=(AudioManager)getSystemService(AUDIO_SERVICE);
   camera=(CameraManager)getSystemService(CAMERA_SERVICE);
   prefs=getSharedPreferences("jarvis_memory",MODE_PRIVATE);
@@ -45,17 +45,17 @@ public class MainActivity extends Activity {
 
  private void build(){
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);
-  root=new LinearLayout(this);root.setOrientation(1);root.setPadding(18,16,18,28);root.setBackgroundColor(0xFF020811);scroll.addView(root);
-  TextView title=label("J.A.R.V.I.S",28,0xFF9DEFFF);title.setGravity(Gravity.CENTER);root.addView(title,new LinearLayout.LayoutParams(-1,52));
-  TextView sub=label("STARK INDUSTRIES  //  PERSONAL ASSISTANT",10,0xFF6DAFC4);sub.setGravity(Gravity.CENTER);root.addView(sub);
+  root=new LinearLayout(this);root.setOrientation(1);root.setPadding(18,16,18,28);root.setBackgroundColor(0xFF090604);scroll.addView(root);
+  TextView title=label("J.A.R.V.I.S",28,0xFFFFD36A);title.setGravity(Gravity.CENTER);root.addView(title,new LinearLayout.LayoutParams(-1,52));
+  TextView sub=label("STARK INDUSTRIES  //  PERSONAL ASSISTANT",10,0xFFC78B43);sub.setGravity(Gravity.CENTER);root.addView(sub);
   ReactorView orb=new ReactorView(this);root.addView(orb,new LinearLayout.LayoutParams(-1,196));
-  state=label("● SYSTEM ONLINE   //   LOCAL MODE",11,0xFF59E5C1);state.setGravity(Gravity.CENTER);root.addView(state);
-  answer=label("Good day. JARVIS is ready. How may I assist?",16,0xFFE7F6FF);answer.setGravity(Gravity.CENTER);answer.setPadding(12,14,12,14);answer.setMinHeight(64);answer.setIncludeFontPadding(true);root.addView(answer,new LinearLayout.LayoutParams(-1,-2));
-  input=new EditText(this);input.setSingleLine(true);input.setTextColor(0xFFFFFFFF);input.setHintTextColor(0xFF7899AA);input.setHint("Ask JARVIS or enter a command");input.setImeOptions(EditorInfo.IME_ACTION_SEND);input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF36CFFF));root.addView(input,new LinearLayout.LayoutParams(-1,54));
+  state=label("● SYSTEM ONLINE   //   LOCAL MODE",11,0xFFFFC247);state.setGravity(Gravity.CENTER);root.addView(state);
+  answer=label("Good day. JARVIS is ready. How may I assist?",16,0xFFFFE8C2);answer.setGravity(Gravity.CENTER);answer.setPadding(12,14,12,14);answer.setMinHeight(64);answer.setIncludeFontPadding(true);root.addView(answer,new LinearLayout.LayoutParams(-1,-2));
+  input=new EditText(this);input.setSingleLine(true);input.setTextColor(0xFFFFFFFF);input.setHintTextColor(0xFFB58B62);input.setHint("Ask JARVIS or enter a command");input.setImeOptions(EditorInfo.IME_ACTION_SEND);input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF36CFFF));root.addView(input,new LinearLayout.LayoutParams(-1,54));
   input.setOnEditorActionListener((v,action,event)->{String q=input.getText().toString();run(q);return true;});
   addButton("EXECUTE",()->run(input.getText().toString()),true);
   addButton("🎙  TALK TO JARVIS",this::listen,false);
-  TextView quick=label("QUICK COMMANDS",12,0xFF52E5FF);quick.setPadding(2,18,2,5);root.addView(quick);
+  TextView quick=label("QUICK COMMANDS",12,0xFFFFB52E);quick.setPadding(2,18,2,5);root.addView(quick);
   addButton("BATTERY STATUS",()->run("battery"),false);
   addButton("WHAT TIME IS IT?",()->run("time"),false);
   addButton("OPEN YOUTUBE",()->run("open YouTube"),false);
@@ -63,11 +63,11 @@ public class MainActivity extends Activity {
   addButton("READ SCREEN",()->run("read screen"),false);
   addButton("PHONE CONTROL & ACCESSIBILITY",()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)),false);
   addButton("APP PERMISSIONS",()->startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))),false);
-  TextView h=label("RECENT COMMANDS",12,0xFF52E5FF);h.setPadding(2,18,2,5);root.addView(h);
+  TextView h=label("RECENT COMMANDS",12,0xFFFFB52E);h.setPadding(2,18,2,5);root.addView(h);
   historyBox=new LinearLayout(this);historyBox.setOrientation(1);root.addView(historyBox);refreshHistory();
   addButton("CLEAR COMMAND HISTORY",()->{prefs.edit().remove("history").apply();refreshHistory();say("Command history cleared.");},false);
   addButton("CLEAR JARVIS MEMORY",()->{prefs.edit().remove("memory").apply();say("Your saved memory has been cleared.");},false);
-  TextView note=label("JARVIS runs locally for commands and saved notes. Internet-based AI chat and always-listening wake-word detection are not included in this build.",11,0xFF7899AA);note.setPadding(4,18,4,0);root.addView(note);
+  TextView note=label("JARVIS runs locally for commands and saved notes. Internet-based AI chat and always-listening wake-word detection are not included in this build.",11,0xFFB58B62);note.setPadding(4,18,4,0);root.addView(note);
   setContentView(scroll);
  }
  private TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);return t;}
@@ -78,24 +78,24 @@ public class MainActivity extends Activity {
   @Override protected void onDraw(android.graphics.Canvas c){
    super.onDraw(c);float cx=getWidth()/2f,cy=getHeight()/2f,r=Math.min(getWidth()*.29f,getHeight()*.39f);
    c.save();c.translate(cx,cy);float spin=(SystemClock.uptimeMillis()%12000)/12000f*360f;
-   p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(0xFF164B67);c.drawCircle(0,0,r*1.48f,p);
-   p.setStrokeWidth(1);p.setColor(0xFF1D7895);c.drawCircle(0,0,r*1.28f,p);
-   p.setStrokeWidth(3);p.setColor(0xFF35DFFF);oval.set(-r,-r,r,r);c.drawArc(oval,spin,235,false,p);
-   p.setColor(0xFF58E8D0);oval.set(-r*1.16f,-r*1.16f,r*1.16f,r*1.16f);c.drawArc(oval,-spin*1.3f,105,false,p);
-   p.setStrokeWidth(1);p.setColor(0xFF28718A);
+   p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(0xFF5A1B12);c.drawCircle(0,0,r*1.48f,p);
+   p.setStrokeWidth(1);p.setColor(0xFF9B3A16);c.drawCircle(0,0,r*1.28f,p);
+   p.setStrokeWidth(3);p.setColor(0xFFFF3B22);oval.set(-r,-r,r,r);c.drawArc(oval,spin,235,false,p);
+   p.setColor(0xFFFFC247);oval.set(-r*1.16f,-r*1.16f,r*1.16f,r*1.16f);c.drawArc(oval,-spin*1.3f,105,false,p);
+   p.setStrokeWidth(1);p.setColor(0xFFB66A24);
    for(int i=0;i<48;i++){double a=Math.PI*2*i/48;float x1=(float)Math.cos(a)*r*1.32f,y1=(float)Math.sin(a)*r*1.32f;float x2=(float)Math.cos(a)*r*(i%4==0?1.46f:1.39f),y2=(float)Math.sin(a)*r*(i%4==0?1.46f:1.39f);c.drawLine(x1,y1,x2,y2,p);}
-   p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xFF07344A);c.drawCircle(0,0,r*.77f,p);
-   p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(0xFF4DEBFF);c.drawCircle(0,0,r*.67f,p);
-   p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xFF35DFFF);c.drawCircle(0,0,r*.34f,p);
-   p.setColor(0xFFB8FAFF);c.drawCircle(0,0,r*.15f,p);
-   p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setTextSize(10);p.setColor(0xFF69CFE4);c.drawText("ARC REACTOR",0,r*1.72f,p);
+   p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xFF3A160D);c.drawCircle(0,0,r*.77f,p);
+   p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(0xFFFFA52A);c.drawCircle(0,0,r*.67f,p);
+   p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xFFFF3B22);c.drawCircle(0,0,r*.34f,p);
+   p.setColor(0xFFFFF0C2);c.drawCircle(0,0,r*.15f,p);
+   p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setTextSize(10);p.setColor(0xFFFFC56B);c.drawText("ARC REACTOR",0,r*1.72f,p);
    c.restore();postInvalidateDelayed(50);
   }
  }
- private void addButton(String text,Runnable action,boolean primary){TextView b=new TextView(this);b.setText(text);b.setTextColor(0xFFFFFFFF);b.setTextSize(14);b.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));b.setGravity(Gravity.CENTER);b.setPadding(14,12,14,12);b.setMinHeight(52);b.setClickable(true);b.setFocusable(true);b.setContentDescription(text);android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();bg.setColor(primary?0xFF063D52:0xFF071B2B);bg.setCornerRadius(8);bg.setStroke(1,primary?0xFF38DFFF:0xFF17607C);b.setBackground(bg);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,6,0,4);root.addView(b,p);b.setOnClickListener(v->action.run());}
+ private void addButton(String text,Runnable action,boolean primary){TextView b=new TextView(this);b.setText(text);b.setTextColor(0xFFFFFFFF);b.setTextSize(14);b.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));b.setGravity(Gravity.CENTER);b.setPadding(14,12,14,12);b.setMinHeight(52);b.setClickable(true);b.setFocusable(true);b.setContentDescription(text);android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();bg.setColor(primary?0xFF8F2415:0xFF24100B);bg.setCornerRadius(8);bg.setStroke(1,primary?0xFFFFC247:0xFF9C4A20);b.setBackground(bg);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,6,0,4);root.addView(b,p);b.setOnClickListener(v->action.run());}
  private void say(String s){answer.setText(s);state.setText("● JARVIS RESPONSE");if(tts!=null)tts.speak(s,TextToSpeech.QUEUE_FLUSH,null,"jarvis");}
  private void saveHistory(String command){String old=prefs.getString("history","");String next=command+(old.isEmpty()?"":"\n"+old);String[] lines=next.split("\n");StringBuilder b=new StringBuilder();for(int i=0;i<Math.min(5,lines.length);i++){if(i>0)b.append("\n");b.append(lines[i]);}prefs.edit().putString("history",b.toString()).apply();refreshHistory();}
- private void refreshHistory(){if(historyBox==null)return;historyBox.removeAllViews();String h=prefs.getString("history","");if(h.isEmpty())h="No commands yet.";TextView t=label(h,12,0xFFB5D4E2);t.setPadding(5,6,5,6);historyBox.addView(t);}
+ private void refreshHistory(){if(historyBox==null)return;historyBox.removeAllViews();String h=prefs.getString("history","");if(h.isEmpty())h="No commands yet.";TextView t=label(h,12,0xFFFFDDAA);t.setPadding(5,6,5,6);historyBox.addView(t);}
  private void listen(){if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},AUDIO);return;}Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);i.putExtra(RecognizerIntent.EXTRA_PROMPT,"JARVIS is listening");try{startActivityForResult(i,SPEECH);}catch(Exception e){say("Speech recognition is not available on this device.");}}
  @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==SPEECH&&c==RESULT_OK&&d!=null){ArrayList<String>a=d.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);if(a!=null&&!a.isEmpty())run(a.get(0));}}
  @Override public void onRequestPermissionsResult(int r,String[]p,int[]g){super.onRequestPermissionsResult(r,p,g);if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED){if(r==AUDIO)listen();if(r==CAMERA_PERMISSION)flash();}}
