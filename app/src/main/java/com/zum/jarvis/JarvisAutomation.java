@@ -37,9 +37,39 @@ public final class JarvisAutomation {
   return PendingIntent.getBroadcast(c,id.hashCode(),i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
  }
  private static void schedule(Context c,String id,String title,long when,boolean daily){AlarmManager am=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);if(am!=null)am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,pending(c,id,title,daily));}
+ private static long nextDailyTime(long previousWhen){
+  java.util.Calendar previous=java.util.Calendar.getInstance();
+  previous.setTimeInMillis(previousWhen);
+  java.util.Calendar next=java.util.Calendar.getInstance();
+  next.set(java.util.Calendar.HOUR_OF_DAY,previous.get(java.util.Calendar.HOUR_OF_DAY));
+  next.set(java.util.Calendar.MINUTE,previous.get(java.util.Calendar.MINUTE));
+  next.set(java.util.Calendar.SECOND,0);
+  next.set(java.util.Calendar.MILLISECOND,0);
+  if(next.getTimeInMillis()<=System.currentTimeMillis())next.add(java.util.Calendar.DAY_OF_YEAR,1);
+  return next.getTimeInMillis();
+ }
  static void fired(Context c,String id,String title,boolean daily){
-  if(daily){java.util.Calendar cal=java.util.Calendar.getInstance();cal.add(java.util.Calendar.DAY_OF_YEAR,1);put(c,id,title,cal.getTimeInMillis(),true);}
-  else{JSONArray a=all(c),next=new JSONArray();for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null&&!id.equals(o.optString("id")))next.put(o);}save(c,next);}
+  JSONArray items=all(c),next=new JSONArray();
+  for(int i=0;i<items.length();i++){
+   JSONObject o=items.optJSONObject(i);if(o==null)continue;
+   if(!id.equals(o.optString("id"))){next.put(o);continue;}
+   if(daily){
+    long when=nextDailyTime(o.optLong("when",System.currentTimeMillis()));
+    JSONObject updated=item(id,title,when,true);next.put(updated);schedule(c,id,title,when,true);
+   }
+  }
+  save(c,next);
+ }
+ public static void rescheduleAll(Context c){
+  JSONArray items=all(c),next=new JSONArray();long now=System.currentTimeMillis();
+  for(int i=0;i<items.length();i++){
+   JSONObject o=items.optJSONObject(i);if(o==null)continue;
+   String id=o.optString("id"),title=o.optString("title");boolean daily=o.optBoolean("daily");
+   long when=o.optLong("when");
+   if(daily){when=nextDailyTime(when);next.put(item(id,title,when,true));schedule(c,id,title,when,true);}
+   else if(when>now){next.put(o);schedule(c,id,title,when,false);}
+  }
+  save(c,next);
  }
  public static String list(Context c){
   JSONArray a=all(c);if(a.length()==0)return "No reminders or routines are scheduled.";
