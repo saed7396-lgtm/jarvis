@@ -397,28 +397,6 @@ public class MainActivity extends Activity {
   }
  }
  private TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.NORMAL));t.setIncludeFontPadding(true);t.setMaxLines(2);t.setEllipsize(android.text.TextUtils.TruncateAt.END);return t;}
- private class ReactorView extends View {
-  private final android.graphics.Paint p=new android.graphics.Paint(3);
-  private final android.graphics.RectF oval=new android.graphics.RectF();
-  ReactorView(Context c){super(c);}
-  @Override protected void onDraw(android.graphics.Canvas c){
-   super.onDraw(c);float cx=getWidth()/2f,cy=getHeight()/2f,r=Math.min(getWidth()*.42f,getHeight()*.42f);
-   c.save();c.translate(cx,cy);float spin=(SystemClock.uptimeMillis()%12000)/12000f*360f;
-   p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(0xFF5A1B12);c.drawCircle(0,0,r*1.48f,p);
-   p.setStrokeWidth(1);p.setColor(0xFF9B3A16);c.drawCircle(0,0,r*1.28f,p);
-   p.setStrokeWidth(3);p.setColor(0xFFFF3B22);oval.set(-r,-r,r,r);c.drawArc(oval,spin,235,false,p);
-   p.setColor(0xFFFFC247);oval.set(-r*1.16f,-r*1.16f,r*1.16f,r*1.16f);c.drawArc(oval,-spin*1.3f,105,false,p);
-   p.setStrokeWidth(1);p.setColor(0xFFB66A24);
-   for(int i=0;i<48;i++){double a=Math.PI*2*i/48;float x1=(float)Math.cos(a)*r*1.32f,y1=(float)Math.sin(a)*r*1.32f;float x2=(float)Math.cos(a)*r*(i%4==0?1.46f:1.39f),y2=(float)Math.sin(a)*r*(i%4==0?1.46f:1.39f);c.drawLine(x1,y1,x2,y2,p);}
-   p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xFF3A160D);c.drawCircle(0,0,r*.77f,p);
-   p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(0xFFFFA52A);c.drawCircle(0,0,r*.67f,p);
-   p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xFFFF3B22);c.drawCircle(0,0,r*.34f,p);
-   p.setColor(0xFFFFF0C2);c.drawCircle(0,0,r*.15f,p);
-   p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setTextSize(11);p.setColor(0xFFFFC56B);c.drawText("ARC REACTOR",0,r*1.55f,p);
-   c.restore();postInvalidateDelayed(50);
-  }
- }
- private void addButton(String text,Runnable action,boolean primary){TextView b=new TextView(this);b.setText(text);b.setTextColor(primary?0xFFFFE7C1:0xFFE9D6C0);b.setTextSize(12);b.setLetterSpacing(.12f);b.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));b.setGravity(Gravity.CENTER);b.setPadding(14,10,14,10);b.setMinHeight(48);b.setClickable(true);b.setFocusable(true);b.setContentDescription(text);android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();bg.setColor(primary?0xFF7D2418:0xFF171116);bg.setCornerRadius(7);bg.setStroke(1,primary?0xFFFFB84D:0xFF75442C);b.setBackground(bg);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,5,0,3);root.addView(b,p);b.setOnClickListener(v->action.run());}
  private void say(String s){answer.setText(s);state.setText("● JARVIS RESPONSE");if(tts!=null)tts.speak(s,TextToSpeech.QUEUE_FLUSH,null,"jarvis");}
  private void saveHistory(String command){String old=prefs.getString("history","");String next=command+(old.isEmpty()?"":"\n"+old);String[] lines=next.split("\n");StringBuilder b=new StringBuilder();for(int i=0;i<Math.min(5,lines.length);i++){if(i>0)b.append("\n");b.append(lines[i]);}prefs.edit().putString("history",b.toString()).apply();refreshHistory();}
  private void refreshHistory(){if(historyBox==null)return;historyBox.removeAllViews();String h=prefs.getString("history","");if(h.isEmpty())h="No commands yet.";TextView t=label(h,12,0xFFFFDDAA);t.setPadding(5,6,5,6);historyBox.addView(t);}
