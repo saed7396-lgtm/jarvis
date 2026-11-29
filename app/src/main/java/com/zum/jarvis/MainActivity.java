@@ -478,8 +478,8 @@ public class MainActivity extends Activity {
    else if(c.contains("timer")){int mins=5;java.util.regex.Matcher m=java.util.regex.Pattern.compile("(\\d+)").matcher(c);if(m.find())mins=Integer.parseInt(m.group(1));Intent i=new Intent(AlarmClock.ACTION_SET_TIMER);i.putExtra(AlarmClock.EXTRA_LENGTH,Math.max(1,mins)*60);i.putExtra(AlarmClock.EXTRA_SKIP_UI,false);openIntent(i,"Timer");}
    else if(c.startsWith("search ")){Intent i=new Intent(Intent.ACTION_WEB_SEARCH);i.putExtra("query",raw.substring(7));openIntent(i,"Web search");}
    else if(c.startsWith("open ")){openApp(raw.substring(5).trim());}
-   else if(c.contains("time")){say("The time is "+DateFormat.getTimeInstance().format(new Date()));}
-   else if(c.contains("date")||c.contains("day is it")){say("Today is "+DateFormat.getDateInstance().format(new Date()));}
+   else if(c.equals("time")){say("The time is "+DateFormat.getTimeInstance().format(new Date()));}
+   else if(c.equals("date")){say("Today is "+DateFormat.getDateInstance().format(new Date()));}
    else if(c.contains("who are you")||c.contains("your name")){say("I am JARVIS, your personal Android assistant. I can run phone commands, speak responses, and remember saved notes.");}
    else if(c.contains("hello")||c.equals("hi")||c.contains("hi jarvis")){say("Hello. All systems are online. What do you need?");}
    else if(c.contains("thank")){say("You're welcome. Always ready.");}
@@ -499,5 +499,5 @@ public class MainActivity extends Activity {
  private void nav(int action){JarvisAccessibilityService s=JarvisAccessibilityService.instance;if(s!=null)s.perform(action);else{say("Enable JARVIS Control in Accessibility settings first.");startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));}}
  private void flash(){setFlash(!torch);}
  private void setFlash(boolean enabled){if(cameraId==null){say("No flashlight found on this device.");return;}if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){pendingTorchState=enabled;requestPermissions(new String[]{Manifest.permission.CAMERA},CAMERA_PERMISSION);return;}try{torch=enabled;camera.setTorchMode(cameraId,torch);say(torch?"Flashlight on.":"Flashlight off.");}catch(Exception e){say("Flashlight control failed.");}}
- @Override protected void onDestroy(){if(tts!=null){tts.stop();tts.shutdown();}super.onDestroy();}
+ @Override protected void onDestroy(){hudHandler.removeCallbacks(hudRefresh);if(tts!=null){tts.stop();tts.shutdown();}super.onDestroy();}
 }
