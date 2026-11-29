@@ -22,6 +22,8 @@ import android.text.InputType
 import com.google.ai.edge.litertlm.Backend
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.label.ImageLabeling
+import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.Conversation
@@ -70,6 +72,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
     private var localTtsReady = false
     private var speechPulse: android.animation.ValueAnimator? = null
     private val visionRecognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+    private val imageLabeler by lazy { ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS) }
     @Volatile private var recording = false
     private var audioRecord: AudioRecord? = null
     private var recordingThread: Thread? = null
@@ -823,35 +826,32 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQUEST_VISION_CAMERA) return
-        if (resultCode != Activity.RESULT_OK) {
-            addBubble("JARVIS", "Camera capture cancelled.", false)
-            return
-        }
+        if (resultCode != Activity.RESULT_OK) { addBubble("JARVIS", "Camera capture cancelled.", false); return }
         val bitmap = data?.extras?.get("data") as? Bitmap
-        if (bitmap == null) {
-            addBubble("JARVIS", "The camera returned no image. Try again.", false)
-            return
-        }
+        if (bitmap == null) { addBubble("JARVIS", "The camera returned no image. Try again.", false); return }
         status.text = "● ANALYZING IMAGE ON DEVICE…"
-        visionRecognizer.process(InputImage.fromBitmap(bitmap, 0))
-            .addOnSuccessListener { result ->
+        val image = InputImage.fromBitmap(bitmap, 0)
+        imageLabeler.process(image).addOnSuccessListener { labels ->
+            val descriptions = labels.filter { it.confidence >= 0.45f }.sortedByDescending { it.confidence }.take(6).joinToString(", ") { it.text + " (" + (it.confidence * 100).toInt() + "%)" }
+            visionRecognizer.process(image).addOnSuccessListener { result ->
                 val recognized = result.text.trim()
-                if (recognized.isEmpty()) {
-                    addBubble("JARVIS", "I captured the image, but couldn't find readable text. This vision mode currently reads text; it doesn't identify objects yet.", false)
-                    status.text = "● OFFLINE AI READY"
-                } else {
-                    addBubble("JARVIS VISION", recognized, false)
-                    prompt.setText("Read and explain the text in this camera image:\n$recognized")
-                    prompt.setSelection(prompt.text.length)
-                    status.text = "● IMAGE TEXT EXTRACTED — READY TO ASK"
+                val summary = buildString {
+                    if (descriptions.isNotBlank()) append("Detected objects/scenes: ").append(descriptions)
+                    if (recognized.isNotBlank()) { if (isNotEmpty()) append("\n"); append("Text found: ").append(recognized) }
                 }
+                if (summary.isBlank()) { addBubble("JARVIS", "I analyzed the image but found no clear objects or readable text. Try a brighter, closer photo.", false); status.text = "● OFFLINE AI READY" }
+                else { addBubble("JARVIS VISION", summary, false); prompt.setText("Analyze this camera image using these on-device results. Describe the likely scene and explain any text.\n" + summary); prompt.setSelection(prompt.text.length); status.text = "● IMAGE ANALYZED LOCALLY — READY TO ASK" }
                 bitmap.recycle()
+            }.addOnFailureListener { error ->
+                addBubble("JARVIS", "Text recognition failed: " + (error.message ?: "unknown error") + ". Object labels: " + descriptions.ifBlank { "none" }, false)
+                status.text = "● OFFLINE AI READY"; bitmap.recycle()
             }
-            .addOnFailureListener { error ->
-                addBubble("JARVIS", "On-device image text recognition failed: ${error.message ?: "unknown error"}", false)
-                status.text = "● OFFLINE AI READY"
-                bitmap.recycle()
-            }
+        }.addOnFailureListener { error ->
+            visionRecognizer.process(image).addOnSuccessListener { result ->
+                addBubble("JARVIS VISION", "Object labeling unavailable: " + (error.message ?: "unknown error") + "\nText found: " + result.text.trim().ifBlank { "none" }, false)
+                status.text = "● IMAGE ANALYZED LOCALLY"; bitmap.recycle()
+            }.addOnFailureListener { addBubble("JARVIS", "On-device image analysis failed.", false); status.text = "● OFFLINE AI READY"; bitmap.recycle() }
+        }
     }
 
     private fun startSpeechPulse() {
@@ -1182,6 +1182,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
         tts?.stop()
         stopSpeechPulse()
         runCatching { visionRecognizer.close() }
+        runCatching { imageLabeler.close() }
         tts?.shutdown()
         worker.execute {
             try { asrRecognizer?.release() } catch (_: Exception) {}
