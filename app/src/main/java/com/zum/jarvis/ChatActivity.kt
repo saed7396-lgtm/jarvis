@@ -69,13 +69,21 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
     private val expectedSha256 = "c5f39b4191926786c3e6668b62af4d6eb15248dfc7a5348252a9b406f33f2108"
     private val modelFile by lazy { File(filesDir, modelName) }
     private val prefs by lazy { getSharedPreferences("jarvis_chat", MODE_PRIVATE) }
+    private var activeConversationId: String = ""
+    private var pendingWakeRecording = false
+    private lateinit var recentChatsBox: LinearLayout
+
+    private fun systemInstruction() = Contents.of("You are JARVIS, a capable, concise Android phone assistant. Speak naturally, ask useful follow-up questions, and remember the conversation. Never claim you performed a phone action unless the app actually confirms it. You run locally on the user's phone.")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(8, 9, 13)
         window.navigationBarColor = Color.rgb(8, 9, 13)
+        initializeConversationStore()
+        pendingWakeRecording = intent.getBooleanExtra("start_recording", false)
         buildUi()
         restoreMessages()
+        refreshRecentChats()
         prompt.setText(intent.getStringExtra("initial_prompt") ?: "")
         tts = TextToSpeech(this, this)
         initializeOfflineSpeechRecognition()
@@ -318,10 +326,14 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(dp(8), dp(24), 0, dp(8))
         }
         drawerPanel.addView(recentLabel)
-        drawerPanel.addView(drawerAction("Current conversation") { closeDrawer() })
-        drawerPanel.addView(drawerAction("Clear conversation") { startNewChat() })
-        val spacer = View(this)
-        drawerPanel.addView(spacer, LinearLayout.LayoutParams(1, 0, 1f))
+        recentChatsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val recentScroll = ScrollView(this).apply {
+            isFillViewport = false
+            addView(recentChatsBox)
+        }
+        drawerPanel.addView(recentScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        drawerPanel.addView(drawerAction("＋   New chat") { startNewChat() })
+        drawerPanel.addView(drawerAction("Clear current chat") { clearCurrentChat() })
         drawerPanel.addView(drawerAction("About JARVIS") {
             closeDrawer()
             android.app.AlertDialog.Builder(this)
@@ -372,13 +384,120 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
         drawerScrim.visibility = View.GONE
     }
 
-    private fun startNewChat() {
-        closeDrawer()
-        prefs.edit().remove("messages").apply()
+    private fun allConversations(): JSONArray =
+        try { JSONArray(prefs.getString("conversations", "[]")) } catch (_: Exception) { JSONArray() }
+
+    private fun findConversation(id: String, all: JSONArray = allConversations()): JSONObject? {
+        for (i in 0 until all.length()) {
+            val item = all.optJSONObject(i) ?: continue
+            if (item.optString("id") == id) return item
+        }
+        return null
+    }
+
+    private fun currentMessages(): JSONArray =
+        findConversation(activeConversationId)?.optJSONArray("messages") ?: JSONArray()
+
+    private fun saveConversationStore(all: JSONArray) {
+        val active = findConversation(activeConversationId, all)?.optJSONArray("messages") ?: JSONArray()
+        prefs.edit()
+            .putString("conversations", all.toString())
+            .putString("active_conversation_id", activeConversationId)
+            .putString("messages", active.toString())
+            .apply()
+    }
+
+    private fun initializeConversationStore() {
+        val all = allConversations()
+        val storedId = prefs.getString("active_conversation_id", "") ?: ""
+        if (all.length() == 0) {
+            val legacy = try { JSONArray(prefs.getString("messages", "[]")) } catch (_: Exception) { JSONArray() }
+            activeConversationId = java.util.UUID.randomUUID().toString()
+            all.put(JSONObject()
+                .put("id", activeConversationId)
+                .put("title", conversationTitle(legacy))
+                .put("updated", System.currentTimeMillis())
+                .put("messages", legacy))
+            saveConversationStore(all)
+        } else {
+            activeConversationId = if (findConversation(storedId, all) != null) storedId
+                else all.optJSONObject(all.length() - 1)?.optString("id").orEmpty()
+            if (activeConversationId.isEmpty()) {
+                activeConversationId = java.util.UUID.randomUUID().toString()
+                all.put(JSONObject().put("id", activeConversationId).put("title", "New chat")
+                    .put("updated", System.currentTimeMillis()).put("messages", JSONArray()))
+            }
+            saveConversationStore(all)
+        }
+    }
+
+    private fun conversationTitle(messages: JSONArray): String {
+        for (i in 0 until messages.length()) {
+            val item = messages.optJSONObject(i) ?: continue
+            if (item.optString("role") == "user") {
+                val title = item.optString("text").replace(Regex("\\\\s+"), " ").trim()
+                if (title.isNotEmpty()) return if (title.length >  thirtyTwo()) title.take(thirtyTwo() - 1) + "…" else title
+            }
+        }
+        return "New chat"
+    }
+
+    private fun thirtyTwo() = 32
+
+    private fun refreshRecentChats() {
+        if (!::recentChatsBox.isInitialized) return
+        recentChatsBox.removeAllViews()
+        val all = allConversations()
+        val entries = (0 until all.length()).mapNotNull { all.optJSONObject(it) }
+            .sortedByDescending { it.optLong("updated", 0L) }
+            .take(12)
+        for (item in entries) {
+            val id = item.optString("id")
+            val title = item.optString("title", "New chat").ifBlank { "New chat" }
+            val row = drawerAction(if (id == activeConversationId) "●  $title" else title) {
+                selectConversation(id)
+            }
+            if (id == activeConversationId) row.setTextColor(Color.rgb(137, 210, 190))
+            recentChatsBox.addView(row)
+        }
+        if (entries.isEmpty()) recentChatsBox.addView(drawerAction("No saved chats yet") { closeDrawer() })
+    }
+
+    private fun createEmptyConversation(): String {
+        val all = allConversations()
+        val id = java.util.UUID.randomUUID().toString()
+        all.put(JSONObject().put("id", id).put("title", "New chat")
+            .put("updated", System.currentTimeMillis()).put("messages", JSONArray()))
+        while (all.length() > 12) all.remove(0)
+        activeConversationId = id
+        saveConversationStore(all)
+        refreshRecentChats()
+        return id
+    }
+
+    private fun resetMessageView() {
         messagesBox.removeAllViews()
         messagesBox.addView(emptyState, LinearLayout.LayoutParams(-1, dp(280)))
+    }
+
+    private fun messagesToModel(messages: JSONArray): List<Message> {
+        val result = ArrayList<Message>()
+        for (i in 0 until messages.length()) {
+            val item = messages.optJSONObject(i) ?: continue
+            val body = item.optString("text")
+            if (body.isBlank()) continue
+            result.add(if (item.optString("role") == "user") Message.user(body) else Message.model(body))
+        }
+        return if (result.isEmpty()) listOf(Message.user("Start a new conversation."), Message.model("JARVIS is ready.")) else result
+    }
+
+    private fun startNewChat() {
+        closeDrawer()
+        createEmptyConversation()
+        resetMessageView()
         val activeEngine = engine
         if (activeEngine == null) {
+            try { conversation?.close() } catch (_: Exception) {}
             conversation = null
             status.text = "● DOWNLOAD OR LOAD THE OFFLINE MODEL"
             return
@@ -388,10 +507,8 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
         worker.execute {
             try {
                 val next = activeEngine.createConversation(
-                    ConversationConfig(
-                        systemInstruction = Contents.of("You are JARVIS, a capable, concise Android phone assistant. Speak naturally, ask useful follow-up questions, and remember the conversation. Never claim you performed a phone action unless the app actually confirms it. You run locally on the user's phone."),
-                        initialMessages = listOf(Message.user("Start a new conversation."), Message.model("JARVIS is ready."))
-                    )
+                    ConversationConfig(systemInstruction = systemInstruction(),
+                        initialMessages = listOf(Message.user("Start a new conversation."), Message.model("JARVIS is ready.")))
                 )
                 val previous = conversation
                 conversation = next
@@ -405,6 +522,74 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
                     status.text = "● COULD NOT START NEW CHAT"
                     sendButton.isEnabled = true
                 }
+            }
+        }
+    }
+
+    private fun clearCurrentChat() {
+        val item = findConversation(activeConversationId) ?: return
+        item.put("messages", JSONArray())
+        item.put("title", "New chat")
+        item.put("updated", System.currentTimeMillis())
+        val all = allConversations()
+        saveConversationStore(all)
+        refreshRecentChats()
+        resetMessageView()
+        val activeEngine = engine ?: run {
+            try { conversation?.close() } catch (_: Exception) {}
+            conversation = null
+            return
+        }
+        sendButton.isEnabled = false
+        worker.execute {
+            try {
+                val next = activeEngine.createConversation(ConversationConfig(
+                    systemInstruction = systemInstruction(),
+                    initialMessages = listOf(Message.user("Start a new conversation."), Message.model("JARVIS is ready."))
+                ))
+                val previous = conversation
+                conversation = next
+                try { previous?.close() } catch (_: Exception) {}
+                runOnUiThread { sendButton.isEnabled = true; status.text = "● OFFLINE AI READY" }
+            } catch (_: Exception) {
+                runOnUiThread { sendButton.isEnabled = true; status.text = "● COULD NOT CLEAR CHAT" }
+            }
+        }
+    }
+
+    private fun selectConversation(id: String) {
+        if (id == activeConversationId) { closeDrawer(); return }
+        val all = allConversations()
+        val selected = findConversation(id, all) ?: return
+        activeConversationId = id
+        saveConversationStore(all)
+        closeDrawer()
+        resetMessageView()
+        val messages = selected.optJSONArray("messages") ?: JSONArray()
+        for (i in 0 until messages.length()) {
+            val item = messages.optJSONObject(i) ?: continue
+            val role = item.optString("role")
+            addBubble(if (role == "user") "YOU" else "JARVIS", item.optString("text"), role == "user")
+        }
+        refreshRecentChats()
+        val activeEngine = engine ?: run {
+            status.text = "● DOWNLOAD OR LOAD THE OFFLINE MODEL"
+            return
+        }
+        sendButton.isEnabled = false
+        status.text = "● RESTORING CONVERSATION"
+        worker.execute {
+            try {
+                val next = activeEngine.createConversation(ConversationConfig(
+                    systemInstruction = systemInstruction(),
+                    initialMessages = messagesToModel(messages)
+                ))
+                val previous = conversation
+                conversation = next
+                try { previous?.close() } catch (_: Exception) {}
+                runOnUiThread { sendButton.isEnabled = true; status.text = "● OFFLINE AI READY" }
+            } catch (e: Exception) {
+                runOnUiThread { sendButton.isEnabled = true; status.text = "● COULD NOT RESTORE CHAT" }
             }
         }
     }
@@ -426,7 +611,13 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
                 )
                 val created = OfflineRecognizer(assetManager = assets, config = config)
                 asrRecognizer = created
-                runOnUiThread { status.text = "● OFFLINE SPEECH RECOGNITION READY" }
+                runOnUiThread {
+                    status.text = "● OFFLINE SPEECH RECOGNITION READY"
+                    if (pendingWakeRecording) {
+                        pendingWakeRecording = false
+                        toggleRecording()
+                    }
+                }
             } catch (e: Exception) {
                 runOnUiThread {
                     micButton.isEnabled = false
@@ -533,6 +724,18 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
             recording = false
             micButton.text = "🎙  TALK TO JARVIS"
             addBubble("JARVIS", "Microphone error: ${e.message ?: "unknown error"}", false)
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra("start_recording", false)) {
+            pendingWakeRecording = true
+            if (asrRecognizer != null) {
+                pendingWakeRecording = false
+                toggleRecording()
+            }
         }
     }
 
@@ -749,14 +952,26 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun saveMessage(role: String, text: String) {
-        val array = try { JSONArray(prefs.getString("messages", "[]")) } catch (_: Exception) { JSONArray() }
+        val all = allConversations()
+        val item = findConversation(activeConversationId, all) ?: JSONObject().apply {
+            put("id", activeConversationId)
+            put("title", "New chat")
+            put("updated", System.currentTimeMillis())
+            put("messages", JSONArray())
+            all.put(this)
+        }
+        val array = item.optJSONArray("messages") ?: JSONArray()
         array.put(JSONObject().put("role", role).put("text", text))
-        while (array.length() > 20) array.remove(0)
-        prefs.edit().putString("messages", array.toString()).apply()
+        while (array.length() > 40) array.remove(0)
+        item.put("messages", array)
+        item.put("updated", System.currentTimeMillis())
+        if (role == "user" && item.optString("title") == "New chat") item.put("title", conversationTitle(array))
+        saveConversationStore(all)
+        refreshRecentChats()
     }
 
     private fun restoreMessages() {
-        val array = try { JSONArray(prefs.getString("messages", "[]")) } catch (_: Exception) { JSONArray() }
+        val array = currentMessages()
         for (i in 0 until array.length()) {
             val item = array.optJSONObject(i) ?: continue
             val role = item.optString("role")
@@ -765,7 +980,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun readHistoryForContext(): List<Message> {
-        val array = try { JSONArray(prefs.getString("messages", "[]")) } catch (_: Exception) { JSONArray() }
+        val array = currentMessages()
         val result = ArrayList<Message>()
         for (i in 0 until array.length()) {
             val item = array.optJSONObject(i) ?: continue
