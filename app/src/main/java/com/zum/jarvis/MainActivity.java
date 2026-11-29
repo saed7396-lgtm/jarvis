@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
    }return true;
   }
  }
- private TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.NORMAL));t.setIncludeFontPadding(true);return t;}
+ private TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.NORMAL));t.setIncludeFontPadding(true);t.setMaxLines(2);t.setEllipsize(android.text.TextUtils.TruncateAt.END);return t;}
  private class ReactorView extends View {
   private final android.graphics.Paint p=new android.graphics.Paint(3);
   private final android.graphics.RectF oval=new android.graphics.RectF();
