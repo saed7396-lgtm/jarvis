@@ -19,7 +19,6 @@ import android.util.TypedValue;
 import com.boyoffi9.scifikit.HudFrameView;
 import com.boyoffi9.scifikit.NeonButtonView;
 import android.widget.*;
-import java.net.*;
 import java.text.DateFormat;
 import java.util.*;
 
@@ -161,8 +160,8 @@ public class MainActivity extends Activity {
   StringBuilder details=new StringBuilder("SYSTEM TELEMETRY\n");
   for(int i=0;i<4;i++)details.append(names[i]).append(":  ").append(vals[i]).append("\n");
   new AlertDialog.Builder(this).setTitle("J.A.R.V.I.S  /  OPTIONS").setMessage(details.toString())
-   .setItems(new String[]{"Battery status","Voice control","Phone accessibility","Command history","App permissions","Start Hey JARVIS wake word","Stop wake word","Local AI brain (Ollama)"},(d,which)->{
-    if(which==0)run("battery"); else if(which==1)listen(); else if(which==2)startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); else if(which==3)showHistoryDialog(); else if(which==4)startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))); else if(which==5)startWakeWord(); else if(which==6)stopWakeWord(); else showAiSettings();
+   .setItems(new String[]{"Battery status","Voice control","Phone accessibility","Command history","App permissions","Start Hey JARVIS wake word","Stop wake word","Offline AI chat"},(d,which)->{
+    if(which==0)run("battery"); else if(which==1)listen(); else if(which==2)startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); else if(which==3)showHistoryDialog(); else if(which==4)startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))); else if(which==5)startWakeWord(); else if(which==6)stopWakeWord(); else startActivity(new Intent(this, ChatActivity.class));
    }).setNegativeButton("CLOSE",null).show();
  }
  private void startWakeWord(){
@@ -186,47 +185,6 @@ public class MainActivity extends Activity {
   if(intent!=null && "com.zum.jarvis.WAKE_WORD".equals(intent.getAction())) listen();
  }
  private void showHistoryDialog(){String h=prefs.getString("history","No commands yet.");new AlertDialog.Builder(this).setTitle("JARVIS COMMAND LOG").setMessage(h).setPositiveButton("CLOSE",null).setNeutralButton("CLEAR",(d,w)->{prefs.edit().remove("history").apply();}).show();}
- private void showAiSettings(){
-  LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(dp(18),dp(8),dp(18),0);
-  EditText endpoint=new EditText(this);endpoint.setSingleLine(true);endpoint.setText(prefs.getString("ai_endpoint",""));endpoint.setHint("http://192.168.1.10:11434");endpoint.setTextColor(0xFFFFEBD0);endpoint.setHintTextColor(0xFF9D7958);box.addView(endpoint);
-  EditText model=new EditText(this);model.setSingleLine(true);model.setText(prefs.getString("ai_model","qwen2.5:3b"));model.setHint("Model name, e.g. qwen2.5:3b");model.setTextColor(0xFFFFEBD0);model.setHintTextColor(0xFF9D7958);box.addView(model);
-  new AlertDialog.Builder(this).setTitle("LOCAL AI CONNECTION").setMessage("Connect JARVIS to Ollama running on your Windows PC. Both devices must be on the same Wi-Fi. No API key or subscription is needed; the model runs on your PC.")
-   .setView(box).setPositiveButton("SAVE",(d,w)->{String url=endpoint.getText().toString().trim().replaceAll("/+$","");String name=model.getText().toString().trim();prefs.edit().putString("ai_endpoint",url).putString("ai_model",name.isEmpty()?"qwen2.5:3b":name).apply();say(url.isEmpty()?"Local AI disconnected. Offline mode remains active.":"Local AI server saved. Say something that needs reasoning to test it.");})
-   .setNeutralButton("DISCONNECT",(d,w)->{prefs.edit().remove("ai_endpoint").apply();say("Local AI disconnected. Offline mode remains active.");}).setNegativeButton("CANCEL",null).show();
- }
- private void askLocalAi(String prompt){
-  String endpoint=prefs.getString("ai_endpoint","").trim();String model=prefs.getString("ai_model","qwen2.5:3b");
-  if(endpoint.isEmpty()){String reply=JarvisBrain.offlineReply(prompt,prefs);say(reply!=null?reply:"I don't understand that yet. Connect a local AI brain in Options, or say help.");return;}
-  say("Connecting to local AI...");
-  new Thread(()->{
-   HttpURLConnection conn=null;
-   try{
-    org.json.JSONArray messages=new org.json.JSONArray();
-    StringBuilder memory=new StringBuilder();
-    java.util.Set<String> notes=prefs.getStringSet("memories",new java.util.HashSet<>());
-    for(String note:notes)memory.append("- ").append(note).append("\n");
-    messages.put(new org.json.JSONObject().put("role","system").put("content","You are JARVIS, a concise and helpful Android phone assistant. You can explain things and converse, but never claim you performed a phone action unless the app explicitly did it. Saved user notes, which may be empty:\n"+memory));
-    org.json.JSONArray context;
-    try{context=new org.json.JSONArray(prefs.getString("ai_context","[]"));}catch(Exception ignored){context=new org.json.JSONArray();}
-    for(int i=Math.max(0,context.length()-8);i<context.length();i++)messages.put(context.getJSONObject(i));
-    messages.put(new org.json.JSONObject().put("role","user").put("content",prompt));
-    org.json.JSONObject payload=new org.json.JSONObject().put("model",model).put("messages",messages).put("stream",false);
-    URL url=new URL(endpoint+"/api/chat");conn=(HttpURLConnection)url.openConnection();conn.setRequestMethod("POST");conn.setConnectTimeout(7000);conn.setReadTimeout(45000);conn.setDoOutput(true);conn.setRequestProperty("Content-Type","application/json; charset=utf-8");
-    byte[] body=payload.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);conn.getOutputStream().write(body);
-    int code=conn.getResponseCode();java.io.InputStream stream=code>=200&&code<300?conn.getInputStream():conn.getErrorStream();
-    java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();byte[] buffer=new byte[4096];int count;while((count=stream.read(buffer))!=-1)out.write(buffer,0,count);stream.close();
-    if(code<200||code>=300)throw new Exception("Server returned HTTP "+code);
-    org.json.JSONObject result=new org.json.JSONObject(new String(out.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));
-    String response=result.getJSONObject("message").getString("content").trim();if(response.isEmpty())throw new Exception("The model returned an empty response.");
-    context.put(new org.json.JSONObject().put("role","user").put("content",prompt));context.put(new org.json.JSONObject().put("role","assistant").put("content",response));
-    while(context.length()>12){org.json.JSONArray trimmed=new org.json.JSONArray();for(int i=context.length()-10;i<context.length();i++)trimmed.put(context.get(i));context=trimmed;}
-    prefs.edit().putString("ai_context",context.toString()).apply();
-    String finalResponse=response;runOnUiThread(()->say(finalResponse));
-   }catch(Exception e){String error=e.getMessage()==null?"Connection failed":e.getMessage();runOnUiThread(()->say("Local AI unavailable: "+error+". Offline phone commands still work."));}
-   finally{if(conn!=null)conn.disconnect();}
-  }).start();
- }
-
  private void showHexBoot(){
   TextView boot=label("STARK INDUSTRIES  /  SYSTEM ONLINE",12,0xFFFFC45A);boot.setGravity(Gravity.CENTER);boot.setBackgroundColor(0xFF08090D);root.addView(boot,0,new LinearLayout.LayoutParams(-1,0));
   boot.setAlpha(0f);boot.animate().alpha(1f).setDuration(280).withEndAction(()->boot.animate().alpha(0f).setStartDelay(420).setDuration(350).withEndAction(()->root.removeView(boot)).start()).start();
@@ -526,7 +484,7 @@ public class MainActivity extends Activity {
    else if(c.contains("hello")||c.equals("hi")||c.contains("hi jarvis")){say("Hello. All systems are online. What do you need?");}
    else if(c.contains("thank")){say("You're welcome. Always ready.");}
    else if(c.contains("help")||c.contains("what can you do")){say("I can open installed apps, check battery, tell time and date, save a memory, control volume, brightness and flashlight, open Wi-Fi and Bluetooth settings, prepare calls and texts, set alarms and timers, search the web, navigate the phone, tap, swipe, click, type and read screen text when Accessibility is enabled.");}
-   else{askLocalAi(original);}
+   else{startActivity(new Intent(this, ChatActivity.class).putExtra("initial_prompt", original));}
   }catch(Exception e){say("I couldn't complete that action. "+e.getMessage());}
  }
  private void openApp(String name){
