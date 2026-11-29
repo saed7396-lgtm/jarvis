@@ -44,7 +44,7 @@ public final class JarvisBrain {
     public static String offlineReply(String input, SharedPreferences prefs) {
         if (input == null) return null;
         String s = input.trim().toLowerCase(Locale.ROOT);
-        if (s.matches("^(hi|hello|hey|hey jarvis|hi jarvis|good morning|good evening)[.! ]*$"))
+        if (s.matches("^(hi|hello|hey|hey jarvis|hi jarvis|hello jarvis|good morning|good evening)[.! ]*$"))
             return "Hello. I'm ready to help. What should we do?";
         if (s.contains("how are you") || s.contains("how are things"))
             return "All systems are running. I'm ready for your next instruction.";
