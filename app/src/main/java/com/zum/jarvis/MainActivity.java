@@ -59,20 +59,21 @@ public class MainActivity extends Activity {
   root.setBackgroundColor(0xFF08090D);
   root.setClipChildren(false);
 
-  TextView title=label("J.A.R.V.I.S",27,0xFFFFC45A);
+  TextView title=label("J.A.R.V.I.S",25,0xFFFFC45A);
   title.setGravity(Gravity.CENTER);
   title.setMaxLines(1);
   title.setIncludeFontPadding(false);
+  title.setLineSpacing(0f,1f);
   title.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));
-  title.setLetterSpacing(.14f);
-  root.addView(title,new LinearLayout.LayoutParams(-1,dp(40)));
+  title.setLetterSpacing(.10f);
+  root.addView(title,new LinearLayout.LayoutParams(-1,dp(42)));
 
-  TextView sub=label("STARK INDUSTRIES  /  PERSONAL SYSTEM",9,0xFFB77B43);
+  TextView sub=label("PERSONAL AI SYSTEM",9,0xFFB77B43);
   sub.setGravity(Gravity.CENTER);
   sub.setMaxLines(1);
   sub.setIncludeFontPadding(false);
   sub.setLetterSpacing(.10f);
-  root.addView(sub,new LinearLayout.LayoutParams(-1,dp(18)));
+  root.addView(sub,new LinearLayout.LayoutParams(-1,dp(16)));
 
   HudFrameView statusFrame=new HudFrameView(this);
   statusFrame.setAccentColor(0xFFFFB84A);
@@ -206,11 +207,13 @@ public class MainActivity extends Activity {
    int h=MeasureSpec.getSize(heightMeasureSpec);
    if(w<=0)w=dp(360);
    if(h<=0)h=dp(430);
-   fit=Math.min(1f,Math.min(w/(float)dp(393),h/(float)dp(430)));
-   tileW=Math.max(dp(88),(int)(dp(112)*fit));
-   tileH=Math.max(dp(62),(int)(dp(78)*fit));
-   reactorW=Math.max(dp(112),(int)(dp(148)*fit));
-   reactorH=Math.max(dp(126),(int)(dp(166)*fit));
+   // Size the hex modules from the actual available width, not a fixed pixel canvas.
+   // This keeps the full six-cell cluster large without letting the core cover text.
+   fit=Math.min(1.08f,w/(float)dp(382));
+   tileW=Math.max(dp(104),Math.round(dp(122)*fit));
+   tileH=Math.max(dp(76),Math.round(dp(88)*fit));
+   reactorW=Math.max(dp(104),Math.round(dp(120)*fit));
+   reactorH=Math.max(dp(118),Math.round(dp(136)*fit));
    int tileWSpec=MeasureSpec.makeMeasureSpec(tileW,MeasureSpec.EXACTLY);
    int tileHSpec=MeasureSpec.makeMeasureSpec(tileH,MeasureSpec.EXACTLY);
    for(HexTile tile:tiles)tile.measure(tileWSpec,tileHSpec);
@@ -223,7 +226,8 @@ public class MainActivity extends Activity {
    float cx=w/2f,cy=h/2f;
    float gap=dp(8)*fit;
    float xSide=Math.min(w/2f-tileW/2f,reactorW/2f+tileW/2f+gap);
-   float yTop=Math.min(h/2f-tileH/2f,reactorH/2f+tileH/2f+gap);
+   float minTop=reactorH/2f+tileH/2f+gap;
+   float yTop=Math.min(h/2f-tileH/2f,Math.max(minTop,h*.32f));
    float xTop=xSide*.58f;
    place(0,cx-xTop,cy-yTop);
    place(1,cx+xTop,cy-yTop);
@@ -232,7 +236,7 @@ public class MainActivity extends Activity {
    place(4,cx-xTop,cy+yTop);
    place(5,cx+xTop,cy+yTop);
    reactor.layout(Math.round(cx-reactorW/2f),Math.round(cy-reactorH/2f),Math.round(cx+reactorW/2f),Math.round(cy+reactorH/2f));
-   // Keep the reactor visually behind the six tappable hex modules.
+   // Reactor stays behind every tappable hexagon; the spacing above prevents overlap.
    bringChildToFront(reactor);
   }
 
