@@ -103,9 +103,15 @@ public class MainActivity extends Activity {
    centers[i][0]=x;centers[i][1]=y;hit[i].set(x-rx,y-ry,x+rx,y+ry);
    p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xE8171116);polygon(c,x,y,rx,ry,Math.min(13,rx*.22f));
    p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(1.4f);p.setColor(i==4?0xFFFFB94F:0xFF8D4B2D);polygon(c,x,y,rx,ry,Math.min(13,rx*.22f));
-   // Minimal decorative center marker only; labels are in Options.
-   p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(0x668D4B2D);c.drawCircle(x,y,5,p);
-   p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xFFFFB94F);c.drawCircle(x,y,2,p);
+   // Compact live data stays inside each hex module.
+   p.setStyle(android.graphics.Paint.Style.FILL);p.setTextAlign(android.graphics.Paint.Align.CENTER);
+   p.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));
+   p.setColor(0xFFD49A59);p.setTextSize(9);drawCenteredFit(c,name,x,y-5,rx*1.65f);
+   p.setColor(0xFFFFE0A6);p.setTextSize(12);drawCenteredFit(c,val,x,y+12,rx*1.65f);
+  }
+  private void drawCenteredFit(android.graphics.Canvas c,String text,float x,float y,float maxWidth){
+   float width=p.measureText(text);if(width>maxWidth&&width>0)p.setTextScaleX(maxWidth/width);
+   c.drawText(text,x,y,p);p.setTextScaleX(1f);
   }
   @Override protected void onDraw(android.graphics.Canvas c){
    super.onDraw(c);float w=getWidth(),h=getHeight();cx=w/2;cy=h/2;float s=Math.min(w/390f,h/440f);scale=Math.max(.72f,Math.min(1.08f,s));
@@ -127,11 +133,11 @@ public class MainActivity extends Activity {
    c.restore();postInvalidateDelayed(70);
   }
   void updateTelemetry(){
-   String[] v={"--%","--%","-- GB","CHECK","READY","CONTROL"};
+   String[] v={"--%","--%","-- GB","OFFLINE","TAP","TAP"};
    try{Intent b=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));if(b!=null){int l=b.getIntExtra("level",-1),s=b.getIntExtra("scale",100);v[0]=(l*100/Math.max(1,s))+"%";}
    ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo();((ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);long total=mi.totalMem/1048576,used=total-mi.availMem/1048576;v[2]=(used/1024)+"/"+(total/1024)+"G";
    double load=0;try{java.io.BufferedReader r=new java.io.BufferedReader(new java.io.FileReader("/proc/loadavg"));String line=r.readLine();r.close();if(line!=null)load=Double.parseDouble(line.split(" ")[0]);}catch(Exception ignored){}v[1]=Math.min(100,(int)(load/Math.max(1,Runtime.getRuntime().availableProcessors())*100))+"%";
-   android.net.ConnectivityManager cm=(android.net.ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);android.net.Network n=cm.getActiveNetwork();android.net.NetworkCapabilities nc=n==null?null:cm.getNetworkCapabilities(n);v[3]=nc==null?"OFFLINE":nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)?"WI-FI":nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)?"MOBILE":"ONLINE";
+   android.net.ConnectivityManager cm=(android.net.ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);android.net.Network n=cm.getActiveNetwork();android.net.NetworkCapabilities nc=n==null?null:cm.getNetworkCapabilities(n);v[3]=nc==null?"OFFLINE":nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)?"WI-FI":nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)?"MOBILE":nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)?"ETHERNET":"ONLINE";v[4]="TAP TO TALK";v[5]="TAP TO CTRL";
    }catch(Exception ignored){}liveValues=v;
   }
   @Override public boolean onTouchEvent(android.view.MotionEvent e){
