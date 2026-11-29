@@ -13,7 +13,9 @@ public final class JarvisBrain {
                 .replaceAll("[?!,.]+", " ").replaceAll("\\s+", " ").trim();
         if (s.isEmpty()) return input;
         if (any(s, "how much battery", "battery level", "check battery", "check my battery",
-                "how much charge", "is my phone charging", "is the phone charging", "battery percentage")) return "battery";
+                "how much charge", "is my phone charging", "is the phone charging", "battery percentage",
+                "battery status", "check battery status", "how much battery is left", "how much battery left",
+                "remaining battery", "battery remaining", "what's my battery")) return "battery";
         if (any(s, "cpu usage", "cpu load", "processor usage", "how hard is the cpu working")) return "cpu";
         if (any(s, "ram usage", "memory usage", "how much ram", "how much memory", "check memory")) return "memory";
         if (any(s, "internet status", "am i online", "are we online", "check network",
@@ -32,7 +34,8 @@ public final class JarvisBrain {
         if (any(s, "make screen brighter", "increase brightness", "turn brightness up")) return "brightness up";
         if (any(s, "dim the screen", "lower brightness", "decrease brightness")) return "brightness down";
         if (any(s, "what time is it", "tell me the time", "current time", "what's the time")) return "time";
-        if (any(s, "what's today's date", "what is today's date", "what day is it", "tell me the date", "today's date")) return "date";
+        if (any(s, "what's today's date", "what is today's date", "what day is it", "tell me the date", "today's date",
+                "what date is it", "what is the date today")) return "date";
         if (s.startsWith("launch ")) return "open " + input.trim().substring(7).trim();
         if (s.startsWith("start ")) return "open " + input.trim().substring(6).trim();
         if (s.startsWith("find ")) return "search " + input.trim().substring(5).trim();
