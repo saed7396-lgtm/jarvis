@@ -210,10 +210,11 @@ public class MainActivity extends Activity {
    // Size the hex modules from the actual available width, not a fixed pixel canvas.
    // This keeps the full six-cell cluster large without letting the core cover text.
    fit=Math.min(1.08f,w/(float)dp(382));
-   tileW=Math.max(dp(104),Math.round(dp(122)*fit));
-   tileH=Math.max(dp(76),Math.round(dp(88)*fit));
-   reactorW=Math.max(dp(104),Math.round(dp(120)*fit));
-   reactorH=Math.max(dp(118),Math.round(dp(136)*fit));
+   // Larger modules; the six tiles form a tight honeycomb around a compact reactor.
+   tileW=Math.round(dp(136)*fit);
+   tileH=Math.round(dp(98)*fit);
+   reactorW=Math.round(tileW*.56f);
+   reactorH=Math.round(tileH*.94f);
    int tileWSpec=MeasureSpec.makeMeasureSpec(tileW,MeasureSpec.EXACTLY);
    int tileHSpec=MeasureSpec.makeMeasureSpec(tileH,MeasureSpec.EXACTLY);
    for(HexTile tile:tiles)tile.measure(tileWSpec,tileHSpec);
@@ -224,11 +225,13 @@ public class MainActivity extends Activity {
   @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
    int w=r-l,h=b-t;
    float cx=w/2f,cy=h/2f;
-   float gap=dp(8)*fit;
-   float xSide=Math.min(w/2f-tileW/2f,reactorW/2f+tileW/2f+gap);
-   float minTop=reactorH/2f+tileH/2f+gap;
-   float yTop=Math.min(h/2f-tileH/2f,Math.max(minTop,h*.32f));
-   float xTop=xSide*.58f;
+   float xSide=tileW*.78f;
+   float xTop=tileW*.39f;
+   float yTop=tileH*.5f;
+   // Keep the cluster centered and within the available canvas on compact screens.
+   float maxX=Math.max(tileW/2f,w/2f-tileW/2f);
+   xSide=Math.min(xSide,maxX-tileW/2f);
+   yTop=Math.min(yTop,Math.max(0f,h/2f-tileH/2f));
    place(0,cx-xTop,cy-yTop);
    place(1,cx+xTop,cy-yTop);
    place(2,cx-xSide,cy);
