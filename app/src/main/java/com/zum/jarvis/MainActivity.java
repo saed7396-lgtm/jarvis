@@ -34,7 +34,7 @@ public class MainActivity extends Activity {
  private AudioManager audio;
  private android.content.SharedPreferences prefs;
  private LinearLayout root,historyBox;
- private static final int SPEECH=101, AUDIO=102, CAMERA_PERMISSION=103;
+ private static final int SPEECH=101, AUDIO=102, CAMERA_PERMISSION=103, WAKEWORD_AUDIO=104;
 
  @Override public void onCreate(Bundle b) {
   super.onCreate(b);
@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
   try { for(String id:camera.getCameraIdList()) if(Boolean.TRUE.equals(camera.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE))){cameraId=id;break;} } catch(Exception ignored){}
   tts=new TextToSpeech(this,status->{if(status==TextToSpeech.SUCCESS){int r=tts.setLanguage(Locale.getDefault());if(r==TextToSpeech.LANG_MISSING_DATA||r==TextToSpeech.LANG_NOT_SUPPORTED)tts.setLanguage(Locale.US);}});
   build();
+  if (getIntent()!=null && "com.zum.jarvis.WAKE_WORD".equals(getIntent().getAction())) root.postDelayed(this::listen,500);
  }
 
  private HexHudView hexHud;
@@ -160,9 +161,29 @@ public class MainActivity extends Activity {
   StringBuilder details=new StringBuilder("SYSTEM TELEMETRY\n");
   for(int i=0;i<4;i++)details.append(names[i]).append(":  ").append(vals[i]).append("\n");
   new AlertDialog.Builder(this).setTitle("J.A.R.V.I.S  /  OPTIONS").setMessage(details.toString())
-   .setItems(new String[]{"Battery status","Voice control","Phone accessibility","Command history","App permissions","Local AI brain (Ollama)"},(d,which)->{
-    if(which==0)run("battery"); else if(which==1)listen(); else if(which==2)startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); else if(which==3)showHistoryDialog(); else if(which==4)startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))); else showAiSettings();
+   .setItems(new String[]{"Battery status","Voice control","Phone accessibility","Command history","App permissions","Start Hey JARVIS wake word","Stop wake word","Local AI brain (Ollama)"},(d,which)->{
+    if(which==0)run("battery"); else if(which==1)listen(); else if(which==2)startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); else if(which==3)showHistoryDialog(); else if(which==4)startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))); else if(which==5)startWakeWord(); else if(which==6)stopWakeWord(); else showAiSettings();
    }).setNegativeButton("CLOSE",null).show();
+ }
+ private void startWakeWord(){
+  if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
+   requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},WAKEWORD_AUDIO);
+   return;
+  }
+  try{
+   Intent service=new Intent(this,WakeWordService.class);
+   if(Build.VERSION.SDK_INT>=26)startForegroundService(service);else startService(service);
+   say("Hey JARVIS wake-word detection is starting. It runs locally on this phone.");
+  }catch(Exception e){say("Could not start wake-word detection: "+e.getMessage());}
+ }
+ private void stopWakeWord(){
+  stopService(new Intent(this,WakeWordService.class));
+  say("Wake-word detection stopped.");
+ }
+ @Override protected void onNewIntent(Intent intent){
+  super.onNewIntent(intent);
+  setIntent(intent);
+  if(intent!=null && "com.zum.jarvis.WAKE_WORD".equals(intent.getAction())) listen();
  }
  private void showHistoryDialog(){String h=prefs.getString("history","No commands yet.");new AlertDialog.Builder(this).setTitle("JARVIS COMMAND LOG").setMessage(h).setPositiveButton("CLOSE",null).setNeutralButton("CLEAR",(d,w)->{prefs.edit().remove("history").apply();}).show();}
  private void showAiSettings(){
@@ -460,7 +481,7 @@ public class MainActivity extends Activity {
  private void refreshHistory(){if(historyBox==null)return;historyBox.removeAllViews();String h=prefs.getString("history","");if(h.isEmpty())h="No commands yet.";TextView t=label(h,12,0xFFFFDDAA);t.setPadding(5,6,5,6);historyBox.addView(t);}
  private void listen(){if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},AUDIO);return;}Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);i.putExtra(RecognizerIntent.EXTRA_PROMPT,"JARVIS is listening");try{startActivityForResult(i,SPEECH);}catch(Exception e){say("Speech recognition is not available on this device.");}}
  @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==SPEECH&&c==RESULT_OK&&d!=null){ArrayList<String>a=d.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);if(a!=null&&!a.isEmpty())run(a.get(0));}}
- @Override public void onRequestPermissionsResult(int r,String[]p,int[]g){super.onRequestPermissionsResult(r,p,g);if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED){if(r==AUDIO)listen();if(r==CAMERA_PERMISSION)setFlash(pendingTorchState);}}
+ @Override public void onRequestPermissionsResult(int r,String[]p,int[]g){super.onRequestPermissionsResult(r,p,g);if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED){if(r==AUDIO)listen();if(r==WAKEWORD_AUDIO)startWakeWord();if(r==CAMERA_PERMISSION)setFlash(pendingTorchState);}}
  private void run(String raw){
   if(raw==null||raw.trim().isEmpty())return;
   input.setText(raw);String original=raw;raw=JarvisBrain.normalize(raw);String c=raw.toLowerCase(Locale.ROOT).trim();saveHistory(original);
