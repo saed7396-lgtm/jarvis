@@ -24,9 +24,8 @@ public final class JarvisBrain {
         if (any(s, "show notifications", "open notifications")) return "notifications";
         if (any(s, "open quick settings", "show quick settings")) return "quick settings";
         if (any(s, "lock my phone", "lock the phone", "lock screen")) return "lock screen";
-        if (any(s, "turn the flashlight on", "switch flashlight on", "enable flashlight",
-                "turn on flashlight", "turn on the torch", "turn the flashlight off",
-                "switch flashlight off", "disable flashlight", "turn off flashlight", "turn off the torch")) return "flashlight";
+        if (any(s, "turn the flashlight off", "switch flashlight off", "disable flashlight", "turn off flashlight", "turn off the torch", "torch off")) return "flashlight off";
+        if (any(s, "turn the flashlight on", "switch flashlight on", "enable flashlight", "turn on flashlight", "turn on the torch", "torch on")) return "flashlight on";
         if (any(s, "make it louder", "turn volume up", "increase volume", "raise the volume")) return "volume up";
         if (any(s, "make it quieter", "turn volume down", "decrease volume", "lower the volume")) return "volume down";
         if (any(s, "mute the phone", "mute audio", "silence media")) return "mute";
@@ -55,9 +54,13 @@ public final class JarvisBrain {
         if (s.contains("what can you do") || s.equals("help") || s.contains("help me"))
             return "I can check battery, CPU, memory and network; control volume, brightness and flashlight; open apps and settings; prepare calls and texts; set alarms and timers; search the web; and control navigation when Accessibility is enabled.";
         if (s.contains("what do you remember") || s.equals("memory")) {
-            String memory = prefs == null ? "" : prefs.getString("memory", "");
-            return memory.isEmpty() ? "I don't have a saved note yet. Say: remember that followed by something important."
-                    : "Your saved note is: " + memory;
+            java.util.Set<String> memories = prefs == null ? null : prefs.getStringSet("memories", null);
+            if (memories == null || memories.isEmpty()) {
+                String legacy = prefs == null ? "" : prefs.getString("memory", "");
+                return legacy.isEmpty() ? "I don't have saved notes yet. Say: remember that followed by something important."
+                        : "Your saved note is: " + legacy;
+            }
+            return "I have saved " + memories.size() + " note(s): " + String.join("; ", memories);
         }
         return null;
     }
