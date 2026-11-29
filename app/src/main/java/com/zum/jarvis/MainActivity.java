@@ -78,7 +78,8 @@ public class MainActivity extends Activity {
  private class HexHudView extends View{
   private final android.graphics.Paint p=new android.graphics.Paint(3);
   private final float[][] centers=new float[6][2];
-  private final android.graphics.RectF[] hit=new android.graphics.RectF[6];\n  private String[] liveValues={"--%","--%","-- GB","CHECK","READY","CONTROL"};
+  private final android.graphics.RectF[] hit=new android.graphics.RectF[6];
+  private String[] liveValues={"--%","--%","-- GB","CHECK","READY","CONTROL"};
   private final String[] names={"BATTERY","CPU LOAD","MEMORY","NETWORK","VOICE","PHONE"};
   private final String[] vals={"--%","--%","-- GB","CHECK","READY","CONTROL"};
   private float scale=1,cx,cy;
