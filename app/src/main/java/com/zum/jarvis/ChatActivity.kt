@@ -12,6 +12,7 @@ import android.media.MediaRecorder
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import android.view.Gravity
+import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.*
 import android.text.InputType
@@ -52,6 +53,9 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var sendButton: Button
     private lateinit var downloadButton: Button
     private lateinit var micButton: Button
+    private lateinit var emptyState: TextView
+    private lateinit var drawerPanel: LinearLayout
+    private lateinit var drawerScrim: View
     private var engine: Engine? = null
     private var conversation: Conversation? = null
     private var asrRecognizer: OfflineRecognizer? = null
@@ -102,76 +106,287 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun buildUi() {
-        val root = LinearLayout(this).apply {
+        val root = FrameLayout(this).apply { setBackgroundColor(Color.rgb(33, 33, 33)) }
+        val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            setBackgroundColor(Color.rgb(8, 9, 13))
+            setBackgroundColor(Color.rgb(33, 33, 33))
         }
-        val title = TextView(this).apply {
-            text = "J.A.R.V.I.S  /  LIVE CHAT"
-            textSize = 21f
-            setTextColor(Color.rgb(255, 196, 90))
-            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
-            gravity = Gravity.CENTER
-            setPadding(0, dp(8), 0, dp(8))
-        }
-        root.addView(title, LinearLayout.LayoutParams(-1, dp(48)))
-        status = TextView(this).apply {
-            text = "● PHONE-BASED AI"
-            textSize = 12f
-            setTextColor(Color.rgb(202, 151, 94))
-            gravity = Gravity.CENTER
-            setPadding(0, 0, 0, dp(8))
-        }
-        root.addView(status, LinearLayout.LayoutParams(-1, dp(30)))
-        scroll = ScrollView(this).apply { isFillViewport = true }
-        messagesBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(2), dp(8), dp(2), dp(8))
-        }
-        scroll.addView(messagesBox)
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(content, FrameLayout.LayoutParams(-1, -1))
 
-        downloadButton = Button(this).apply {
-            text = "DOWNLOAD OFFLINE AI  •  614 MB"
-            isAllCaps = false
-            setOnClickListener { downloadModel() }
-        }
-        root.addView(downloadButton, LinearLayout.LayoutParams(-1, dp(50)))
-
-        val inputRow = LinearLayout(this).apply {
+        val toolbar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(4), dp(12), dp(4))
+        }
+        val menu = TextView(this).apply {
+            text = "☰"
+            textSize = 25f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(235, 235, 235))
+            background = roundedBackground(Color.rgb(48, 48, 48), 14)
+            setOnClickListener { toggleDrawer() }
+        }
+        toolbar.addView(menu, LinearLayout.LayoutParams(dp(44), dp(44)))
+        val titleColumn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+        }
+        val title = TextView(this).apply {
+            text = "JARVIS"
+            textSize = 18f
+            setTextColor(Color.rgb(245, 245, 245))
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        }
+        val subtitle = TextView(this).apply {
+            text = "PERSONAL AI ASSISTANT"
+            textSize = 9f
+            letterSpacing = 0.12f
+            setTextColor(Color.rgb(150, 170, 166))
+        }
+        titleColumn.addView(title)
+        titleColumn.addView(subtitle)
+        toolbar.addView(titleColumn, LinearLayout.LayoutParams(0, -2, 1f))
+        val newChat = TextView(this).apply {
+            text = "+"
+            textSize = 29f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(230, 230, 230))
+            background = roundedBackground(Color.rgb(48, 48, 48), 14)
+            contentDescription = "New chat"
+            setOnClickListener { startNewChat() }
+        }
+        toolbar.addView(newChat, LinearLayout.LayoutParams(dp(44), dp(44)))
+        content.addView(toolbar, LinearLayout.LayoutParams(-1, dp(58)))
+
+        status = TextView(this).apply {
+            text = "● INITIALIZING ON THIS PHONE"
+            textSize = 10f
+            letterSpacing = 0.06f
+            setTextColor(Color.rgb(137, 190, 178))
+            setPadding(dp(18), 0, dp(18), dp(7))
+        }
+        content.addView(status, LinearLayout.LayoutParams(-1, dp(24)))
+
+        scroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
+        messagesBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(18), dp(16), dp(18))
+        }
+        emptyState = TextView(this).apply {
+            text = "What can I help with?\n\nAsk anything, or use the microphone to talk to JARVIS."
+            textSize = 19f
+            gravity = Gravity.CENTER
+            setLineSpacing(dp(5).toFloat(), 1f)
+            setTextColor(Color.rgb(190, 194, 194))
+            setPadding(dp(24), dp(40), dp(24), dp(40))
+        }
+        messagesBox.addView(emptyState, LinearLayout.LayoutParams(-1, dp(280)))
+        scroll.addView(messagesBox)
+        content.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        downloadButton = Button(this).apply {
+            text = "Download offline AI  ·  about 614 MB"
+            isAllCaps = false
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            background = roundedBackground(Color.rgb(16, 130, 111), 18)
+            setOnClickListener { downloadModel() }
+        }
+        val downloadParams = LinearLayout.LayoutParams(-1, dp(48)).apply {
+            setMargins(dp(14), dp(4), dp(14), dp(8))
+        }
+        content.addView(downloadButton, downloadParams)
+
+        val composer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(5), dp(7), dp(5))
+            background = roundedBackground(Color.rgb(48, 48, 48), 24)
         }
         prompt = EditText(this).apply {
-            hint = "Message JARVIS…"
-            setTextColor(Color.rgb(255, 235, 208))
-            setHintTextColor(Color.rgb(157, 121, 88))
+            hint = "Message JARVIS"
+            setTextColor(Color.rgb(240, 240, 240))
+            setHintTextColor(Color.rgb(157, 157, 157))
             textSize = 16f
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            minLines = 1
+            maxLines = 5
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             imeOptions = EditorInfo.IME_ACTION_SEND
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            setBackgroundColor(Color.rgb(30, 22, 20))
+            setPadding(dp(12), dp(8), dp(8), dp(8))
+            background = null
             setOnEditorActionListener { _, action, _ ->
                 if (action == EditorInfo.IME_ACTION_SEND) { sendMessage(); true } else false
             }
         }
-        inputRow.addView(prompt, LinearLayout.LayoutParams(0, dp(54), 1f))
-        sendButton = Button(this).apply {
-            text = "SEND"
-            isAllCaps = false
-            setOnClickListener { sendMessage() }
-        }
-        inputRow.addView(sendButton, LinearLayout.LayoutParams(dp(78), dp(54)))
-        root.addView(inputRow, LinearLayout.LayoutParams(-1, dp(58)))
-
+        composer.addView(prompt, LinearLayout.LayoutParams(0, -2, 1f))
         micButton = Button(this).apply {
-            text = "🎙  TALK TO JARVIS"
+            text = "🎙"
+            textSize = 17f
             isAllCaps = false
+            setPadding(0, 0, 0, 0)
+            background = roundedBackground(Color.rgb(65, 65, 65), 22)
+            contentDescription = "Talk to JARVIS"
             setOnClickListener { toggleRecording() }
         }
-        root.addView(micButton, LinearLayout.LayoutParams(-1, dp(50)))
+        composer.addView(micButton, LinearLayout.LayoutParams(dp(44), dp(44)).apply {
+            setMargins(dp(4), 0, dp(4), 0)
+        })
+        sendButton = Button(this).apply {
+            text = "↑"
+            textSize = 23f
+            isAllCaps = false
+            setPadding(0, 0, 0, dp(3))
+            setTextColor(Color.WHITE)
+            background = roundedBackground(Color.rgb(16, 130, 111), 22)
+            contentDescription = "Send message"
+            setOnClickListener { sendMessage() }
+        }
+        composer.addView(sendButton, LinearLayout.LayoutParams(dp(44), dp(44)))
+        val composerParams = LinearLayout.LayoutParams(-1, -2).apply {
+            setMargins(dp(12), dp(6), dp(12), dp(4))
+        }
+        content.addView(composer, composerParams)
+
+        val footer = TextView(this).apply {
+            text = "JARVIS runs on your phone  ·  Offline after model download"
+            textSize = 10f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(135, 135, 135))
+            setPadding(0, dp(2), 0, dp(7))
+        }
+        content.addView(footer, LinearLayout.LayoutParams(-1, dp(22)))
+
+        drawerScrim = View(this).apply {
+            setBackgroundColor(0x99000000.toInt())
+            visibility = View.GONE
+            setOnClickListener { closeDrawer() }
+        }
+        root.addView(drawerScrim, FrameLayout.LayoutParams(-1, -1))
+        drawerPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(22), dp(18), dp(18))
+            setBackgroundColor(Color.rgb(23, 23, 23))
+            elevation = dp(16).toFloat()
+            visibility = View.GONE
+        }
+        val drawerBrand = TextView(this).apply {
+            text = "JARVIS"
+            textSize = 23f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(240, 240, 240))
+        }
+        drawerPanel.addView(drawerBrand)
+        val drawerTag = TextView(this).apply {
+            text = "YOUR PRIVATE, ON-DEVICE ASSISTANT"
+            textSize = 9f
+            letterSpacing = 0.1f
+            setTextColor(Color.rgb(137, 190, 178))
+            setPadding(0, dp(3), 0, dp(24))
+        }
+        drawerPanel.addView(drawerTag)
+        drawerPanel.addView(drawerAction("＋   New chat") { startNewChat() })
+        val recentLabel = TextView(this).apply {
+            text = "RECENT"
+            textSize = 10f
+            letterSpacing = 0.12f
+            setTextColor(Color.rgb(145, 145, 145))
+            setPadding(dp(8), dp(24), 0, dp(8))
+        }
+        drawerPanel.addView(recentLabel)
+        drawerPanel.addView(drawerAction("Current conversation") { closeDrawer() })
+        drawerPanel.addView(drawerAction("Clear conversation") { startNewChat() })
+        val spacer = View(this)
+        drawerPanel.addView(spacer, LinearLayout.LayoutParams(1, 0, 1f))
+        drawerPanel.addView(drawerAction("About JARVIS") {
+            closeDrawer()
+            android.app.AlertDialog.Builder(this)
+                .setTitle("JARVIS · On-device AI")
+                .setMessage("The AI model and speech features are designed to run locally on this phone. Internet is only needed to download the model and updates.")
+                .setPositiveButton("OK", null)
+                .show()
+        })
+        val localNote = TextView(this).apply {
+            text = "LOCAL CHAT  ·  NO API KEY"
+            textSize = 9f
+            setTextColor(Color.rgb(137, 190, 178))
+            setPadding(dp(8), dp(14), 0, dp(8))
+        }
+        drawerPanel.addView(localNote)
+        root.addView(drawerPanel, FrameLayout.LayoutParams(dp(292), -1, Gravity.START))
         setContentView(root)
+    }
+
+    private fun drawerAction(label: String, action: () -> Unit): TextView =
+        TextView(this).apply {
+            text = label
+            textSize = 15f
+            setTextColor(Color.rgb(225, 225, 225))
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), 0, dp(12), 0)
+            background = roundedBackground(Color.rgb(38, 38, 38), 12)
+            setOnClickListener { action() }
+            layoutParams = LinearLayout.LayoutParams(-1, dp(48)).apply {
+                setMargins(0, dp(4), 0, dp(4))
+            }
+        }
+
+    private fun roundedBackground(color: Int, radiusDp: Int): android.graphics.drawable.GradientDrawable =
+        android.graphics.drawable.GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radiusDp).toFloat()
+        }
+
+    private fun toggleDrawer() {
+        val open = drawerPanel.visibility != View.VISIBLE
+        drawerPanel.visibility = if (open) View.VISIBLE else View.GONE
+        drawerScrim.visibility = if (open) View.VISIBLE else View.GONE
+    }
+
+    private fun closeDrawer() {
+        drawerPanel.visibility = View.GONE
+        drawerScrim.visibility = View.GONE
+    }
+
+    private fun startNewChat() {
+        closeDrawer()
+        prefs.edit().remove("messages").apply()
+        messagesBox.removeAllViews()
+        messagesBox.addView(emptyState, LinearLayout.LayoutParams(-1, dp(280)))
+        val activeEngine = engine
+        if (activeEngine == null) {
+            conversation = null
+            status.text = "● DOWNLOAD OR LOAD THE OFFLINE MODEL"
+            return
+        }
+        sendButton.isEnabled = false
+        status.text = "● STARTING NEW CONVERSATION"
+        worker.execute {
+            try {
+                val next = activeEngine.createConversation(
+                    ConversationConfig(
+                        systemInstruction = Contents.of("You are JARVIS, a capable, concise Android phone assistant. Speak naturally, ask useful follow-up questions, and remember the conversation. Never claim you performed a phone action unless the app actually confirms it. You run locally on the user's phone."),
+                        initialMessages = listOf(Message.user("Start a new conversation."), Message.model("JARVIS is ready."))
+                    )
+                )
+                val previous = conversation
+                conversation = next
+                try { previous?.close() } catch (_: Exception) {}
+                runOnUiThread {
+                    status.text = "● OFFLINE AI READY  /  ON THIS PHONE"
+                    sendButton.isEnabled = true
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    status.text = "● COULD NOT START NEW CHAT"
+                    sendButton.isEnabled = true
+                }
+            }
+        }
     }
 
     private fun initializeOfflineSpeechRecognition() {
@@ -452,17 +667,56 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun addBubble(who: String, body: String, fromUser: Boolean) {
-        val bubble = TextView(this).apply {
-            text = "$who\n$body"
-            textSize = 15f
-            setTextColor(if (fromUser) Color.rgb(255, 231, 194) else Color.rgb(226, 240, 244))
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            setBackgroundColor(if (fromUser) Color.rgb(73, 42, 25) else Color.rgb(18, 42, 51))
+        if (emptyState.parent === messagesBox) messagesBox.removeView(emptyState)
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = if (fromUser) Gravity.END else Gravity.START
+            setPadding(0, dp(7), 0, dp(7))
         }
-        val params = LinearLayout.LayoutParams(-1, -2).apply {
-            setMargins(dp(if (fromUser) 42 else 0), dp(5), dp(if (fromUser) 0 else 42), dp(5))
+        if (fromUser) {
+            val bubble = TextView(this).apply {
+                text = body
+                textSize = 16f
+                setTextColor(Color.rgb(240, 240, 240))
+                setPadding(dp(15), dp(11), dp(15), dp(11))
+                background = roundedBackground(Color.rgb(48, 48, 48), 20)
+                maxWidth = (resources.displayMetrics.widthPixels * 0.78f).toInt()
+                setTextIsSelectable(true)
+            }
+            row.addView(bubble, LinearLayout.LayoutParams(-2, -2))
+        } else {
+            val avatar = TextView(this).apply {
+                text = "J"
+                textSize = 16f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                setTextColor(Color.rgb(235, 250, 247))
+                background = roundedBackground(Color.rgb(28, 91, 78), 18)
+            }
+            row.addView(avatar, LinearLayout.LayoutParams(dp(34), dp(34)).apply {
+                setMargins(0, dp(1), dp(11), 0)
+            })
+            val answerColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            val name = TextView(this).apply {
+                text = "JARVIS"
+                textSize = 11f
+                letterSpacing = 0.08f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.rgb(137, 190, 178))
+                setPadding(0, 0, 0, dp(5))
+            }
+            val answer = TextView(this).apply {
+                text = body
+                textSize = 16f
+                setTextColor(Color.rgb(236, 236, 236))
+                setLineSpacing(dp(3).toFloat(), 1f)
+                setTextIsSelectable(true)
+            }
+            answerColumn.addView(name)
+            answerColumn.addView(answer)
+            row.addView(answerColumn, LinearLayout.LayoutParams(0, -2, 1f))
         }
-        messagesBox.addView(bubble, params)
+        messagesBox.addView(row, LinearLayout.LayoutParams(-1, -2))
         scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
     }
 
