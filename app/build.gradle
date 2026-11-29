@@ -11,5 +11,5 @@ android {
     }
 }
 dependencies {
-    implementation 'com.github.boy-offi9-inc:scifikit:v0.6.0'
+    implementation 'com.github.boy-offi9-inc.scifi-ui-kit:scifikit:v0.6.0'
 }
