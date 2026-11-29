@@ -49,6 +49,7 @@ public class MainActivity extends Activity {
   try { for(String id:camera.getCameraIdList()) if(Boolean.TRUE.equals(camera.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE))){cameraId=id;break;} } catch(Exception ignored){}
   tts=new TextToSpeech(this,status->{if(status==TextToSpeech.SUCCESS){int r=tts.setLanguage(Locale.getDefault());if(r==TextToSpeech.LANG_MISSING_DATA||r==TextToSpeech.LANG_NOT_SUPPORTED)tts.setLanguage(Locale.US);}});
   build();
+  showStartupAnimation();
   String pending=getIntent().getStringExtra("jarvis_command");
   if(pending!=null&&!pending.trim().isEmpty())root.post(()->run(pending));
  }
@@ -162,6 +163,86 @@ public class MainActivity extends Activity {
   root.setTranslationY(dp(8));
   root.animate().alpha(1f).translationY(0f).setDuration(420).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
  }
+
+ private void showStartupAnimation(){
+  android.view.ViewGroup decor=(android.view.ViewGroup)getWindow().getDecorView();
+  BootIntroView intro=new BootIntroView(this);
+  decor.addView(intro,new android.view.ViewGroup.LayoutParams(-1,-1));
+ }
+ private class BootIntroView extends View{
+  private final android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+  private final long started=SystemClock.uptimeMillis();
+  private final android.graphics.Path hex=new android.graphics.Path();
+  BootIntroView(Context c){super(c);setLayerType(View.LAYER_TYPE_HARDWARE,null);setClickable(true);setFocusable(true);}
+  @Override protected void onDraw(android.graphics.Canvas c){
+   super.onDraw(c);
+   float elapsed=(SystemClock.uptimeMillis()-started)/1000f;
+   float w=getWidth(),h=getHeight(),cx=w/2f,cy=h*.43f;
+   float fade=elapsed>3.72f?Math.max(0f,1f-(elapsed-3.72f)/.28f):1f;
+   c.drawColor(0xFF030914);
+   p.setStyle(android.graphics.Paint.Style.FILL);
+   p.setShader(new android.graphics.RadialGradient(cx,cy,Math.max(w,h)*.7f,new int[]{0xFF10283B,0xFF071321,0xFF030914},null,android.graphics.Shader.TileMode.CLAMP));
+   c.drawRect(0,0,w,h,p);p.setShader(null);
+   // Fine energy haze and central spark.
+   float pulse=.5f+.5f*(float)Math.sin(elapsed*8f);
+   p.setColor(0x3339DFFF);p.setStyle(android.graphics.Paint.Style.FILL);
+   c.drawCircle(cx,cy,dp(18)+dp(26)*pulse,p);
+   if(elapsed<1.05f){
+    float a=Math.min(1f,elapsed/.18f);
+    p.setColor(0xFFBDF8FF);p.setAlpha((int)(255*a));
+    c.drawCircle(cx,cy,dp(2)+dp(5)*pulse,p);
+    p.setAlpha(255);
+    p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(1.5f));
+    c.drawCircle(cx,cy,dp(7)+elapsed*dp(27),p);
+   }
+   // Hexagon assembles as a traced electric outline.
+   if(elapsed>.45f){
+    float t=Math.min(1f,(elapsed-.45f)/1.05f);
+    float r=dp(104);
+    float[] xs=new float[7],ys=new float[7];
+    for(int i=0;i<6;i++){double a=-Math.PI/2+i*Math.PI/3;xs[i]=cx+(float)Math.cos(a)*r;ys[i]=cy+(float)Math.sin(a)*r;}
+    xs[6]=xs[0];ys[6]=ys[0];
+    p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(2.4f));p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+    p.setColor(0xFF39DFFF);p.setShadowLayer(dp(12),0,0,0xCC20CFFF);
+    float total=0;for(int i=0;i<6;i++)total+=Math.hypot(xs[i+1]-xs[i],ys[i+1]-ys[i]);
+    float remain=total*t;
+    for(int i=0;i<6&&remain>0;i++){float len=(float)Math.hypot(xs[i+1]-xs[i],ys[i+1]-ys[i]);float part=Math.min(1f,remain/len);c.drawLine(xs[i],ys[i],xs[i]+(xs[i+1]-xs[i])*part,ys[i]+(ys[i+1]-ys[i])*part,p);remain-=len;}
+    p.clearShadowLayer();
+   }
+   // Circular energy ring and metallic A emblem form in the center.
+   if(elapsed>1.35f){
+    float t=Math.min(1f,(elapsed-1.35f)/1.15f);
+    float radius=dp(73);
+    p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(2));
+    p.setColor(0xFF5DE6FF);p.setShadowLayer(dp(10),0,0,0xCC21CFFF);
+    android.graphics.RectF ring=new android.graphics.RectF(cx-radius,cy-radius,cx+radius,cy+radius);
+    c.drawArc(ring,-90,360*t,false,p);p.clearShadowLayer();
+    if(t>.42f){
+     float q=Math.min(1f,(t-.42f)/.58f);
+     android.graphics.Path a=new android.graphics.Path();
+     a.moveTo(cx,cy-dp(43));a.lineTo(cx+dp(36),cy+dp(37));a.lineTo(cx+dp(17),cy+dp(37));a.lineTo(cx,cy-dp(3));a.lineTo(cx-dp(17),cy+dp(37));a.lineTo(cx-dp(36),cy+dp(37));a.close();
+     p.setStyle(android.graphics.Paint.Style.FILL);
+     p.setShader(new android.graphics.LinearGradient(cx,cy-dp(43),cx,cy+dp(37),new int[]{0xFFE9FFFF,0xFF75E8FF,0xFF1D91C8},null,android.graphics.Shader.TileMode.CLAMP));
+     p.setAlpha((int)(255*q));c.drawPath(a,p);p.setShader(null);p.setAlpha(255);
+     p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(3));p.setColor(0xFFDBFAFF);c.drawLine(cx-dp(17),cy+dp(10),cx+dp(17),cy+dp(10),p);
+    }
+   }
+   // Wordmark and system-online confirmation.
+   if(elapsed>2.55f){
+    float q=Math.min(1f,(elapsed-2.55f)/.55f);
+    p.setAlpha((int)(255*q));p.setStyle(android.graphics.Paint.Style.FILL);p.setTextAlign(android.graphics.Paint.Align.CENTER);
+    p.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));p.setTextSize(sp(29));p.setColor(0xFFE5FAFF);
+    c.drawText("J.A.R.V.I.S",cx,cy+dp(145),p);
+    p.setTextSize(sp(10));
+    p.setColor(0xFF72DFFF);c.drawText("PERSONAL AI SYSTEM",cx,cy+dp(165),p);
+    if(elapsed>3.35f){p.setTextSize(sp(12));p.setColor(0xFFB7F8FF);c.drawText("SYSTEM ONLINE",cx,cy+dp(205),p);}
+    p.setAlpha(255);
+   }
+   if(elapsed<4.05f)postInvalidateDelayed(16);
+   else{android.view.ViewParent parent=getParent();if(parent instanceof android.view.ViewGroup)((android.view.ViewGroup)parent).removeView(this);}
+  }
+ }
+
  private void addBottomControl(LinearLayout row,String text,Runnable action,boolean primary){
   NeonButtonView b=new NeonButtonView(this);
   b.setText(text);
