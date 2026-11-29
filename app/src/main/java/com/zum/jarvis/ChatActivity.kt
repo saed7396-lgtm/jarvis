@@ -156,6 +156,11 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
             runOnUiThread { status.text = "● LOCAL SPEECH OUTPUT UNAVAILABLE" }
             return
         }
+        tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {}
+            override fun onDone(utteranceId: String?) { runOnUiThread { stopSpeechPulse() } }
+            override fun onError(utteranceId: String?) { runOnUiThread { stopSpeechPulse() } }
+        })
         val language = selectedLanguage()
         val locale = when (language) {
             "Persian" -> Locale("fa")
@@ -836,7 +841,7 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
                     status.text = "● OFFLINE AI READY"
                 } else {
                     addBubble("JARVIS VISION", recognized, false)
-                    prompt.setText("Read and explain the text in this camera image:\\n$recognized")
+                    prompt.setText("Read and explain the text in this camera image:\n$recognized")
                     prompt.setSelection(prompt.text.length)
                     status.text = "● IMAGE TEXT EXTRACTED — READY TO ASK"
                 }
