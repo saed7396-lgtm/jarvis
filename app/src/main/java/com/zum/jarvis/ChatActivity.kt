@@ -991,6 +991,15 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun routePhoneCommand(text: String): Boolean {
         val value = text.trim().lowercase(Locale.ROOT)
+        // Reuse the dashboard's tested phrase normalizer so natural-language
+        // device questions work from chat as well as from the command screen.
+        val normalized = JarvisBrain.normalize(text).trim().lowercase(Locale.ROOT)
+        val directCommands = setOf(
+            "battery", "cpu", "memory", "network", "home", "back", "recent",
+            "notifications", "quick settings", "lock screen", "flashlight on",
+            "flashlight off", "volume up", "volume down", "mute", "brightness up",
+            "brightness down", "time", "date"
+        )
         val actions = listOf("open ", "launch ", "start ", "go home", "go back", "take me home",
             "lock my phone", "lock screen", "show notifications", "open notifications",
             "open quick settings", "show quick settings", "turn on ", "turn off ", "switch on ",
@@ -998,11 +1007,16 @@ class ChatActivity : Activity(), TextToSpeech.OnInitListener {
             "make it quieter", "increase brightness", "lower brightness", "dim the screen",
             "make screen brighter", "read screen", "take screenshot", "screenshot", "tap ",
             "swipe ", "click ", "type ", "call ", "text ", "sms ", "set alarm", "set timer",
-            "start timer", "search ", "open settings", "settings", "do not disturb")
+            "start timer", "search ", "open settings", "settings", "do not disturb",
+            "battery ", "battery?", "cpu ", "ram ", "memory ", "network ", "internet ",
+            "wifi ", "wi-fi ", "bluetooth ", "airplane ", "flashlight ", "torch ",
+            "volume up", "volume down", "mute ", "brightness ", "what time", "tell me the time",
+            "what's the time", "what is the time", "what day is it", "what's today's date",
+            "what is today's date", "tell me the date")
         val automation = value.startsWith("remind me to ") || value.startsWith("every day at ") ||
             value == "list reminders" || value == "show reminders" || value == "my reminders" ||
             value == "cancel reminders" || value == "cancel all reminders"
-        if (!automation && actions.none { value.startsWith(it) }) return false
+        if (!automation && normalized !in directCommands && actions.none { value.startsWith(it) }) return false
         startActivity(android.content.Intent(this, MainActivity::class.java)
             .putExtra("jarvis_command", text))
         return true
