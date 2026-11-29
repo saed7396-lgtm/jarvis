@@ -49,6 +49,17 @@ jobs:
           rm -rf "$MODEL/test_wavs"
           rm -f "$MODEL"/*.int8.onnx "$MODEL"/README.md "$MODEL"/configuration.json "$MODEL"/keywords_raw.txt
 
+      - name: Add bundled offline speech recognition model
+        run: |
+          curl -fL --retry 3 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27.tar.bz2 -o /tmp/jarvis-moonshine.tar.bz2
+          tar -xjf /tmp/jarvis-moonshine.tar.bz2 -C app/src/main/assets
+          MODEL=app/src/main/assets/sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27
+          test -f "$MODEL/encoder_model.ort"
+          test -f "$MODEL/decoder_model_merged.ort"
+          test -f "$MODEL/tokens.txt"
+          rm -rf "$MODEL/test_wavs"
+          rm -f "$MODEL"/LICENSE "$MODEL"/.gitattributes
+
       - name: Build APK
         run: gradle --no-daemon assembleDebug
 
