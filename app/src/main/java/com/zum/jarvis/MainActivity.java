@@ -74,11 +74,11 @@ public class MainActivity extends Activity {
  }
  private final Handler hudHandler=new Handler(Looper.getMainLooper());
  private final Runnable hudRefresh=new Runnable(){public void run(){refreshHexHud();hudHandler.postDelayed(this,1500);}};
- private void refreshHexHud(){if(hexHud!=null)hexHud.invalidate();}
+ private void refreshHexHud(){if(hexHud!=null){hexHud.updateTelemetry();hexHud.invalidate();}}
  private class HexHudView extends View{
   private final android.graphics.Paint p=new android.graphics.Paint(3);
   private final float[][] centers=new float[6][2];
-  private final android.graphics.RectF[] hit=new android.graphics.RectF[6];
+  private final android.graphics.RectF[] hit=new android.graphics.RectF[6];\n  private String[] liveValues={"--%","--%","-- GB","CHECK","READY","CONTROL"};
   private final String[] names={"BATTERY","CPU LOAD","MEMORY","NETWORK","VOICE","PHONE"};
   private final String[] vals={"--%","--%","-- GB","CHECK","READY","CONTROL"};
   private float scale=1,cx,cy;
@@ -102,7 +102,7 @@ public class MainActivity extends Activity {
    float pulse=.5f+.5f*(float)Math.sin((SystemClock.uptimeMillis()-started)/550.0);
    p.setColor(0x44FF8A32);p.setStrokeWidth(2);c.drawCircle(0,0,92+pulse*4,p);
    float[][] pos={{-91,-145},{91,-145},{-151,0},{151,0},{-91,145},{91,145}};
-   String[] dynamic=telemetryValues();
+   String[] dynamic=liveValues;
    for(int i=0;i<6;i++)panel(c,i,pos[i][0],pos[i][1],i==2||i==3?43:48,34,names[i],dynamic[i]);
    p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xFF1D1110);polygon(c,0,0,78,91,22);
    p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(0xFFFFB53F);polygon(c,0,0,78,91,22);
@@ -113,7 +113,7 @@ public class MainActivity extends Activity {
    p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setTextSize(8);p.setColor(0xFFFFD99A);c.drawText("J.A.R.V.I.S",0,115,p);
    c.restore();postInvalidateDelayed(70);
   }
-  private String[] telemetryValues(){
+  void updateTelemetry(){
    String[] v={"--%","--%","-- GB","CHECK","READY","CONTROL"};
    try{Intent b=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));if(b!=null){int l=b.getIntExtra("level",-1),s=b.getIntExtra("scale",100);v[0]=(l*100/Math.max(1,s))+"%";}
    ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo();((ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);long total=mi.totalMem/1048576,used=total-mi.availMem/1048576;v[2]=(used/1024)+"/"+(total/1024)+"G";
@@ -122,7 +122,7 @@ public class MainActivity extends Activity {
    }catch(Exception ignored){}return v;
   }
   @Override public boolean onTouchEvent(android.view.MotionEvent e){
-   if(e.getAction()==MotionEvent.ACTION_UP){float x=e.getX()/scale+(cx*(1/scale-1)),y=e.getY()/scale+(cy*(1/scale-1));float lx=x-cx,ly=y-cy;
+   if(e.getAction()==MotionEvent.ACTION_UP){float lx=(e.getX()-cx)/scale,ly=(e.getY()-cy)/scale;
     int selected=-1;float best=Float.MAX_VALUE;for(int i=0;i<6;i++){float dx=lx-centers[i][0],dy=ly-centers[i][1],d=dx*dx+dy*dy;if(hit[i].contains(lx,ly)&&d<best){best=d;selected=i;}}
     if(selected==0)run("battery");else if(selected==1)run("cpu");else if(selected==2)run("memory");else if(selected==3)run("network");else if(selected==4)listen();else if(selected==5)startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
     return true;
