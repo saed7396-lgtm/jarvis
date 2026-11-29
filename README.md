@@ -1,34 +1,53 @@
 # JARVIS for Android
 
-Native Android voice-command and accessibility assistant with an Iron Man-inspired HUD.
+Native Android personal assistant with an Iron Man-inspired HUD, offline voice input, local AI chat, and phone automation.
 
-## Features
-- Local "Hey JARVIS" wake-word detection powered by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx).
-- Wake-word model runs on-device; no cloud service or API key is needed to detect the wake phrase.
-- Android speech recognition is launched after the wake phrase. Its availability and offline behavior depend on the speech service configured on the phone.
-- Spoken responses using Android TextToSpeech.
-- Optional local AI conversation through Ollama on a trusted local network.
-- Launch installed apps by name.
-- Open Wi-Fi, Bluetooth, and airplane-mode settings.
-- Flashlight, media volume, and screen brightness controls.
-- Open dialer and SMS composer, create alarms and timers, and search the web.
-- Accessibility-based Home, Back, Recents, Quick Settings, Notifications, and Lock Screen.
-- Gesture swipe/tap, click visible text, type into focused fields, and read visible screen text.
+## What works in this build
 
-## Enable Hey JARVIS
-1. Install the APK and grant microphone permission.
-2. Open **Options** and choose **Start Hey JARVIS wake word**.
-3. Keep the persistent JARVIS wake-word notification visible while listening is enabled.
-4. Say **Hey JARVIS**. JARVIS opens the speech input so you can give a command.
-5. Choose **Stop wake word** in Options to stop microphone monitoring.
-
-Wake-word detection runs locally. Android may restrict microphone foreground services depending on device software, battery settings, and permission state. The wake-word detector is English-only in this build. The follow-up speech-to-text uses the phone's configured Android speech recognition provider and is not guaranteed to work offline.
+- **Offline wake word:** “Hey JARVIS” is detected on-device with sherpa-onnx.
+- **Offline speech-to-text:** the dashboard Voice control and wake-word flow open the bundled Moonshine English recognizer. Speech is processed locally; no speech-recognition cloud provider is used.
+- **On-device AI chat:** Qwen3 0.6B runs locally through LiteRT-LM after its one-time model download. No API key or hosted AI account is required.
+- **Local speech output:** Android TextToSpeech is used. JARVIS prefers a locally installed voice; available languages depend on voices installed on the phone.
+- **Phone controls:** battery, estimated CPU load, RAM, network, flashlight, media volume, brightness, Wi-Fi/Bluetooth settings, app launching, alarms, timers, and web search.
+- **Accessibility controls:** Home, Back, Recents, Quick Settings, Notifications, Lock Screen, tap, swipe, click visible text, type into a focused field, and read visible screen text.
+- **Private memory:** save, list, and clear notes stored in the app's private on-device preferences.
+- **Reminders:** one-time and daily reminders, with alarms restored after reboot or app update.
+- **Camera text reading:** capture an image and extract readable text locally with ML Kit OCR.
+- **Chat history:** multiple local conversations are saved on the phone.
 
 ## First launch
-Grant microphone permission when asked. For navigation, gestures, typing, and reading the screen, enable **JARVIS Control** under Android Settings > Accessibility. For brightness, allow Modify system settings when prompted. Flashlight permission is requested when used.
 
-## Limitations
-This build does not include a cloud AI API or paid model. The optional Ollama connection is local-network only. Calls and SMS open the appropriate app for user confirmation; they are not sent silently. Android vendor versions may restrict some functions. Wake-word listening uses the microphone continuously while enabled and will increase battery use.
+1. Install the APK and open JARVIS.
+2. Grant microphone permission when prompted.
+3. Open **Options → Offline AI chat** and download the Qwen3 model (about 614 MB). This requires internet once. The app verifies the downloaded file with SHA-256 before loading it.
+4. Speech recognition and wake-word models are bundled in the APK. Voice input works locally after installation.
+5. To let JARVIS navigate, tap, type, or read other apps, enable **JARVIS Control** under Android Settings → Accessibility.
+6. Allow Modify system settings if you want brightness control. Camera permission is requested when the flashlight is used.
+
+## Hey JARVIS wake word
+
+1. Open **Options → Start Hey JARVIS wake word**.
+2. Keep the ongoing wake-word notification visible while listening is enabled.
+3. Say **Hey JARVIS**. JARVIS opens the chat and starts the local speech recognizer.
+4. Choose **Stop wake word** in Options to stop microphone monitoring.
+
+Wake-word detection is English-only. Continuous microphone monitoring uses battery. Android and device-vendor background limits may stop the service; after a reboot, start wake-word listening again from Options. Android may also restrict opening an activity directly from a background service, so tap the JARVIS notification if the chat does not open automatically.
+
+## Voice and language limits
+
+- Offline speech recognition currently supports English.
+- AI replies can be configured for Auto, English, Persian, Hindi, or Arabic.
+- Spoken output in a selected language requires a compatible voice installed on Android. Some device TTS voices may require network access; JARVIS prefers an offline voice when one is available.
+- The dashboard Voice button now uses the same bundled offline recognizer as chat, rather than the phone's external speech-recognition provider.
+
+## Android permissions and safety
+
+- Calls and SMS open the dialer or messaging app for user confirmation; JARVIS does not silently place calls or send messages.
+- Wi-Fi, Bluetooth, and airplane mode open Android settings instead of changing restricted system toggles directly.
+- Accessibility actions require the user to enable the JARVIS Control service.
+- Reminders use inexact, doze-compatible alarms. Android may deliver them later than the requested minute under battery-saving conditions.
+- Some phone controls vary by Android version and manufacturer.
 
 ## Build
-GitHub Actions downloads the Sherpa-ONNX Android runtime and English keyword model, then builds the debug APK on pushes to main or master. The APK is uploaded as the **JARVIS-debug-APK** artifact.
+
+GitHub Actions downloads the Sherpa-ONNX runtime, English wake-word model, and English Moonshine ASR model, runs the offline intent unit tests, builds the debug APK, and uploads it as the **JARVIS-debug-APK** artifact.
