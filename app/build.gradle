@@ -22,6 +22,7 @@ android {
     }
 }
 dependencies {
+    testImplementation 'junit:junit:4.13.2'
     implementation 'com.github.boy-offi9-inc:scifi-ui-kit:v0.6.0'
     implementation files('libs/sherpa-onnx.aar')
     implementation 'com.google.ai.edge.litertlm:litertlm-android:0.18.0'
