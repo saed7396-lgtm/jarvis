@@ -19,6 +19,7 @@ import android.util.TypedValue;
 import com.boyoffi9.scifikit.HudFrameView;
 import com.boyoffi9.scifikit.NeonButtonView;
 import android.widget.*;
+import java.net.*;
 import java.text.DateFormat;
 import java.util.*;
 
