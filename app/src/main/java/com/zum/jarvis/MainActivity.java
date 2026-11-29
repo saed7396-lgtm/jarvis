@@ -48,9 +48,9 @@ public class MainActivity extends Activity {
  private void build(){
   getWindow().setStatusBarColor(0xFF08090D);getWindow().setNavigationBarColor(0xFF08090D);
   root=new LinearLayout(this);root.setOrientation(1);root.setGravity(Gravity.CENTER_HORIZONTAL);root.setPadding(dp(14),dp(8),dp(14),dp(8));root.setBackgroundColor(0xFF08090D);
-  TextView title=label("J.A.R.V.I.S",27,0xFFFFC45A);title.setGravity(Gravity.CENTER);title.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));title.setLetterSpacing(.22f);root.addView(title,new LinearLayout.LayoutParams(-1,dp(46)));
-  TextView sub=label("STARK INDUSTRIES  /  TACTICAL INTERFACE",10,0xFFB77B43);sub.setGravity(Gravity.CENTER);sub.setLetterSpacing(.16f);root.addView(sub,new LinearLayout.LayoutParams(-1,dp(22)));
-  state=label("● SYSTEM ONLINE     /     LOCAL MODE",11,0xFFFFC45A);state.setGravity(Gravity.CENTER);state.setPadding(0,dp(5),0,dp(8));root.addView(state,new LinearLayout.LayoutParams(-1,dp(34)));
+  TextView title=label("J.A.R.V.I.S",25,0xFFFFC45A);title.setGravity(Gravity.CENTER);title.setMaxLines(1);title.setIncludeFontPadding(false);title.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));title.setLetterSpacing(.12f);root.addView(title,new LinearLayout.LayoutParams(-1,dp(42)));
+  TextView sub=label("STARK INDUSTRIES  /  TACTICAL INTERFACE",9,0xFFB77B43);sub.setGravity(Gravity.CENTER);sub.setMaxLines(1);sub.setIncludeFontPadding(false);sub.setLetterSpacing(.10f);root.addView(sub,new LinearLayout.LayoutParams(-1,dp(20)));
+  state=label("● SYSTEM ONLINE  /  LOCAL MODE",10,0xFFFFC45A);state.setGravity(Gravity.CENTER);state.setMaxLines(1);state.setIncludeFontPadding(false);state.setPadding(0,dp(3),0,dp(4));root.addView(state,new LinearLayout.LayoutParams(-1,dp(26)));
   hexHud=new HexHudView(this);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,0,1);hp.setMargins(0,dp(4),0,dp(4));root.addView(hexHud,hp);
   answer=label("JARVIS READY. AWAITING YOUR COMMAND.",14,0xFFF1E5D2);answer.setGravity(Gravity.CENTER);answer.setPadding(dp(8),dp(8),dp(8),dp(8));root.addView(answer,new LinearLayout.LayoutParams(-1,-2));
   input=new EditText(this);input.setSingleLine(true);input.setTextColor(0xFFFFEBD0);input.setHintTextColor(0xFF9D7958);input.setHint("ENTER COMMAND");input.setTextSize(16);input.setLetterSpacing(.06f);input.setPadding(dp(14),0,dp(14),0);input.setImeOptions(EditorInfo.IME_ACTION_SEND);input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFD99A45));root.addView(input,new LinearLayout.LayoutParams(-1,dp(52)));
@@ -115,15 +115,15 @@ public class MainActivity extends Activity {
    c.drawText(text,x,y,p);p.setTextScaleX(1f);
   }
   @Override protected void onDraw(android.graphics.Canvas c){
-   super.onDraw(c);float w=getWidth(),h=getHeight();cx=w/2;cy=h/2;float density=getResources().getDisplayMetrics().density;float s=Math.min(w/390f,h/440f);scale=Math.max(density*.72f,Math.min(density*1.08f,s));
+   super.onDraw(c);float w=getWidth(),h=getHeight();cx=w/2;cy=h/2;float density=getResources().getDisplayMetrics().density;scale=Math.min(density,Math.min(w/372f,h/520f));
    c.save();c.translate(cx,cy);c.scale(scale,scale);
    p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(0x332A7890);
    for(int i=0;i<3;i++)c.drawCircle(0,0,105+i*12,p);
    float pulse=.5f+.5f*(float)Math.sin((SystemClock.uptimeMillis()-started)/550.0);
    p.setColor(0x44FF8A32);p.setStrokeWidth(2);c.drawCircle(0,0,92+pulse*4,p);
-   float[][] pos={{-91,-145},{91,-145},{-151,0},{151,0},{-91,145},{91,145}};
+   float[][] pos={{-78,-205},{78,-205},{-135,0},{135,0},{-78,205},{78,205}};
    String[] dynamic=liveValues;
-   for(int i=0;i<6;i++)panel(c,i,pos[i][0],pos[i][1],i==2||i==3?43:48,34,names[i],dynamic[i]);
+   for(int i=0;i<6;i++)panel(c,i,pos[i][0],pos[i][1],i==2||i==3?46:48,38,names[i],dynamic[i]);
    p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xFF1D1110);polygon(c,0,0,78,91,22);
    p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(0xFFFFB53F);polygon(c,0,0,78,91,22);
    p.setStrokeWidth(1);p.setColor(0xFFFF572D);polygon(c,0,0,68,80,18);
