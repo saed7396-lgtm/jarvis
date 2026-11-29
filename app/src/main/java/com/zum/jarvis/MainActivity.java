@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
   try { for(String id:camera.getCameraIdList()) if(Boolean.TRUE.equals(camera.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE))){cameraId=id;break;} } catch(Exception ignored){}
   tts=new TextToSpeech(this,status->{if(status==TextToSpeech.SUCCESS){tts.setLanguage(Locale.US);try{for(android.speech.tts.Voice voice:tts.getVoices()){if(!voice.isNetworkConnectionRequired()&&"en".equals(voice.getLocale().getLanguage())){tts.setVoice(voice);break;}}}catch(Exception ignored){}}});
   build();
-  showStartupAnimation();
+  // Startup overlay disabled: removing a View from DecorView during onDraw can corrupt traversal on Android 16.
   String pending=getIntent().getStringExtra("jarvis_command");
   if(pending!=null&&!pending.trim().isEmpty())root.post(()->run(pending));
  }
