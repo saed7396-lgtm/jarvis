@@ -1,0 +1,6 @@
+{
+  "name": "JARVIS",
+  "description": "Native Android personal AI assistant with streaming Gemini AI, voice input/output, local memory, reminders, routines, phone controls, and camera intelligence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
