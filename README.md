@@ -1,53 +1,22 @@
-# JARVIS for Android
+<div align="center">
+<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
+</div>
 
-Native Android personal assistant with an Iron Man-inspired HUD, offline voice input, local AI chat, and phone automation.
+# Run and deploy your AI Studio app
 
-## What works in this build
+This contains everything you need to run your app locally.
 
-- **Offline wake word:** “Hey JARVIS” is detected on-device with sherpa-onnx.
-- **Offline speech-to-text:** the dashboard Voice control and wake-word flow open the bundled Moonshine English recognizer. Speech is processed locally; no speech-recognition cloud provider is used.
-- **On-device AI chat:** Qwen3 0.6B runs locally through LiteRT-LM after its one-time model download. No API key or hosted AI account is required.
-- **Local speech output:** Android TextToSpeech is used. JARVIS prefers a locally installed voice; available languages depend on voices installed on the phone.
-- **Phone controls:** battery, estimated CPU load, RAM, network, flashlight, media volume, brightness, Wi-Fi/Bluetooth settings, app launching, alarms, timers, and web search.
-- **Accessibility controls:** Home, Back, Recents, Quick Settings, Notifications, Lock Screen, tap, swipe, click visible text, type into a focused field, and read visible screen text.
-- **Private memory:** save, list, and clear notes stored in the app's private on-device preferences.
-- **Reminders:** one-time and daily reminders, with alarms restored after reboot or app update.
-- **Camera text reading:** capture an image and extract readable text locally with ML Kit OCR.
-- **Chat history:** multiple local conversations are saved on the phone.
+View your app in AI Studio: https://ai.studio/apps/fe4b4f41-0198-4497-8b50-b844e410790a
 
-## First launch
+## Run Locally
 
-1. Install the APK and open JARVIS.
-2. Grant microphone permission when prompted.
-3. Open **Options → Offline AI chat** and download the Qwen3 model (about 614 MB). This requires internet once. The app verifies the downloaded file with SHA-256 before loading it.
-4. Speech recognition and wake-word models are bundled in the APK. Voice input works locally after installation.
-5. To let JARVIS navigate, tap, type, or read other apps, enable **JARVIS Control** under Android Settings → Accessibility.
-6. Allow Modify system settings if you want brightness control. Camera permission is requested when the flashlight is used.
+**Prerequisites:**  [Android Studio](https://developer.android.com/studio)
 
-## Hey JARVIS wake word
 
-1. Open **Options → Start Hey JARVIS wake word**.
-2. Keep the ongoing wake-word notification visible while listening is enabled.
-3. Say **Hey JARVIS**. JARVIS opens the chat and starts the local speech recognizer.
-4. Choose **Stop wake word** in Options to stop microphone monitoring.
-
-Wake-word detection is English-only. Continuous microphone monitoring uses battery. Android and device-vendor background limits may stop the service; after a reboot, start wake-word listening again from Options. Android may also restrict opening an activity directly from a background service, so tap the JARVIS notification if the chat does not open automatically.
-
-## Voice and language limits
-
-- Offline speech recognition currently supports English.
-- AI replies can be configured for Auto, English, Persian, Hindi, or Arabic.
-- Spoken output in a selected language requires a compatible voice installed on Android. Some device TTS voices may require network access; JARVIS prefers an offline voice when one is available.
-- The dashboard Voice button now uses the same bundled offline recognizer as chat, rather than the phone's external speech-recognition provider.
-
-## Android permissions and safety
-
-- Calls and SMS open the dialer or messaging app for user confirmation; JARVIS does not silently place calls or send messages.
-- Wi-Fi, Bluetooth, and airplane mode open Android settings instead of changing restricted system toggles directly.
-- Accessibility actions require the user to enable the JARVIS Control service.
-- Reminders use inexact, doze-compatible alarms. Android may deliver them later than the requested minute under battery-saving conditions.
-- Some phone controls vary by Android version and manufacturer.
-
-## Build
-
-GitHub Actions downloads the Sherpa-ONNX runtime, English wake-word model, and English Moonshine ASR model, runs the offline intent unit tests, builds the debug APK, and uploads it as the **JARVIS-debug-APK** artifact.
+1. Open Android Studio
+2. Select **Open** and choose the directory containing this project
+3. Allow Android Studio to fix any incompatibilities as it imports the project.
+4. Create a file named `.env` in the project directory and set `GEMINI_API_KEY` in that file to your Gemini API key (see `.env.example` for an example)
+5. Remove this line from the app's `build.gradle.kts` file: `signingConfig = signingConfigs.getByName("debugConfig")`
+6. Run the app on an emulator or physical device
+7. If you have already published your app in AI Studio, please [request upload key reset](https://support.google.com/googleplay/android-developer/answer/9842756#zippy=%2Crequest-an-upload-key-reset) in Google Play Console.
