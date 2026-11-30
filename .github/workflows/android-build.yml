@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build:
-    name: Test and compile debug APK
+    name: Test and build JARVIS APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
@@ -22,6 +22,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Install Android SDK platform
         shell: bash
@@ -36,7 +39,15 @@ jobs:
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --channel=3 --install "platforms;android-36.1" "build-tools;36.1.0"
 
-      - name: Create temporary CI debug signing key
+      - name: Restore persistent debug signing key
+        id: debug-signing-key
+        uses: actions/cache@v4
+        with:
+          path: debug.keystore
+          key: jarvis-liquid-glass-debug-signing-v1
+
+      - name: Create debug signing key on first build
+        if: steps.debug-signing-key.outputs.cache-hit != 'true'
         run: |
           keytool -genkeypair -noprompt -storetype JKS -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 
@@ -44,3 +55,11 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew clean testDebugUnitTest assembleDebug --stacktrace
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-AIStudio-debug-APK
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
