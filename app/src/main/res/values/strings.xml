@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">JARVIS</string>
+    <string name="hud_subtitle">Just A Rather Very Intelligent System</string>
+    <string name="nav_dashboard">HUD</string>
+    <string name="nav_chat">Comms</string>
+    <string name="nav_controls">Controls</string>
+    <string name="nav_memory">Memory</string>
+    <string name="nav_camera">Vision</string>
+    <string name="nav_settings">Settings</string>
+    <string name="wake_word_phrase">Hey JARVIS</string>
+    <string name="wake_word_notification_channel">JARVIS Wake-Word Monitor</string>
+    <string name="reminder_notification_channel">JARVIS Reminders</string>
+    <string name="cd_reactor_core">JARVIS Central Energy Reactor</string>
+    <string name="cd_mic_button">Activate Voice Input</string>
+    <string name="cd_send_button">Send Message</string>
+    <string name="cd_stop_button">Stop Generation</string>
+    <string name="cd_speak_button">Speak Response</string>
+    <string name="cd_stop_speech_button">Stop Speaking</string>
+    <string name="cd_capture_image">Capture Image for Analysis</string>
+    <string name="cd_back">Navigate Back</string>
+</resources>
