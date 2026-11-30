@@ -13,6 +13,7 @@ jobs:
   build:
     name: Build APK and run unit tests
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -22,9 +23,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
 
       - name: Install Android SDK platform
         shell: bash
